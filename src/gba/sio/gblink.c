@@ -18,7 +18,6 @@
 // implementations pace themselves externally (VCOUNT/timer), so completing a
 // few hundred cycles after the start is both accurate and safe.
 #define GBA_GB_LINK_CYCLES 512
-#define GBA_GB_LINK_POLL_CYCLES 1024
 
 static void _gbaGBLinkEvent(struct mTiming* timing, void* context, uint32_t cyclesLate);
 static void _gbaGBLinkReset(struct GBASIODriver* driver);
@@ -55,12 +54,14 @@ static void _gbaGBLinkReset(struct GBASIODriver* d) {
 	struct GBASIOGBLinkDriver* driver = (struct GBASIOGBLinkDriver*) d;
 	_gbaGBLinkDeschedule(driver);
 	driver->started = false;
+	GBLinkBridgeReset(driver->bridge);
 }
 
 static void _gbaGBLinkDeinit(struct GBASIODriver* d) {
 	struct GBASIOGBLinkDriver* driver = (struct GBASIOGBLinkDriver*) d;
 	_gbaGBLinkDeschedule(driver);
 	driver->started = false;
+	GBLinkBridgeReset(driver->bridge);
 }
 
 static bool _gbaGBLinkHandlesMode(struct GBASIODriver* d, enum GBASIOMode mode) {
@@ -94,7 +95,6 @@ static bool _gbaGBLinkStart(struct GBASIODriver* d) {
 	struct GBASIOGBLinkDriver* driver = (struct GBASIOGBLinkDriver*) d;
 	struct GBA* gba = d->p->p;
 	driver->started = true;
-	driver->polls = 0;
 	if (!mTimingIsScheduled(&gba->timing, &driver->event)) {
 		mTimingSchedule(&gba->timing, &driver->event, GBA_GB_LINK_CYCLES);
 	}
@@ -103,6 +103,7 @@ static bool _gbaGBLinkStart(struct GBASIODriver* d) {
 }
 
 static void _gbaGBLinkEvent(struct mTiming* timing, void* context, uint32_t cyclesLate) {
+	UNUSED(timing);
 	UNUSED(cyclesLate);
 	struct GBASIOGBLinkDriver* driver = context;
 	struct GBASIO* sio = driver->d.p;
@@ -113,7 +114,6 @@ static void _gbaGBLinkEvent(struct mTiming* timing, void* context, uint32_t cycl
 	if (!GBASIONormalIsStart(sio->siocnt)) {
 		return;
 	}
-	driver->polls++;
 
 	// Always finish the transfer, like the real cable: the master does not
 	// stall waiting for the slave to arm.  If the GB has a byte armed it is
@@ -121,13 +121,23 @@ static void _gbaGBLinkEvent(struct mTiming* timing, void* context, uint32_t cycl
 	// protocol's "nothing to send" value, instead of repeating stale data.
 	uint8_t out = sio->p->memory.io[GBA_REG(SIODATA8)];
 	uint8_t in = 0xFF;
+	bool armed = GBLinkBridgeHasGbSb(driver->bridge);
+	uint8_t gbSb = GBLinkBridgeGbSb(driver->bridge);
 	GBLinkBridgeGbaExchange(driver->bridge, out, &in);
 
+	// A byte sitting in SB while the armed flag is clear means the GB wrote a
+	// value but did not arm it (or its arm was cleared by a stale timeout).
+	// Log it sparsely: it is the signature of the GBA running ahead.
+	static unsigned missLog;
+	if (!armed && gbSb != 0xFF && gbSb != 0xFE && (++missLog & 0x3FF) == 0) {
+		mLOG(GBA_SIO, DEBUG, "GBLink GBA miss gbSb=%02X out=%02X gba=%u gb=%u",
+		     gbSb, out, GBLinkBridgeGbaCount(driver->bridge), GBLinkBridgeGbCount(driver->bridge));
+	}
+
 	static unsigned logCount;
-	if (logCount < 256 || (++logCount & 0x3F) == 0) {
+	if ((++logCount & 0x3FF) == 0) {
 		mLOG(GBA_SIO, DEBUG, "GBLink GBA gba=%u gb=%u out=%02X in=%02X",
-		     driver->bridge->gbaCount, driver->bridge->gbCount, out, in);
-		logCount++;
+		     GBLinkBridgeGbaCount(driver->bridge), GBLinkBridgeGbCount(driver->bridge), out, in);
 	}
 
 	GBASIONormal8FinishTransfer(sio, in, 0);

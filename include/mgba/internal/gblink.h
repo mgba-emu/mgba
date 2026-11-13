@@ -42,8 +42,6 @@ struct GBASIOGBLinkDriver {
 	struct GBASIODriver d;
 	struct GBLinkBridge* bridge;
 	struct mTimingEvent event;
-	uint32_t polls;
-	uint32_t waits;
 	bool started;
 };
 
@@ -114,6 +112,14 @@ static inline uint32_t GBLinkBridgeGbaCount(struct GBLinkBridge* bridge) {
 	return count;
 }
 
+static inline uint32_t GBLinkBridgeGbCount(struct GBLinkBridge* bridge) {
+	uint32_t count;
+	MutexLock(&bridge->mutex);
+	count = bridge->gbCount;
+	MutexUnlock(&bridge->mutex);
+	return count;
+}
+
 static inline uint8_t GBLinkBridgeGbaLatch(struct GBLinkBridge* bridge) {
 	uint8_t byte;
 	MutexLock(&bridge->mutex);
@@ -128,6 +134,14 @@ static inline bool GBLinkBridgeHasGbSb(struct GBLinkBridge* bridge) {
 	has = bridge->gbArmed;
 	MutexUnlock(&bridge->mutex);
 	return has;
+}
+
+static inline uint8_t GBLinkBridgeGbSb(struct GBLinkBridge* bridge) {
+	uint8_t sb;
+	MutexLock(&bridge->mutex);
+	sb = bridge->gbSb;
+	MutexUnlock(&bridge->mutex);
+	return sb;
 }
 
 // GBA side: one master transfer finished.  The master never stalls, exactly
