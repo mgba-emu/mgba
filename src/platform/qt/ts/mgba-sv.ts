@@ -150,12 +150,12 @@ Hämtningsstorlek: %3</translation>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="67"/>
         <source>Update failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Uppdateringen misslyckades</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="68"/>
         <source>Unable to locate executable for updating.</source>
-        <translation type="unfinished"></translation>
+        <translation>Det går inte att hitta den körbara filen för uppdateringen.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="106"/>
@@ -5248,42 +5248,42 @@ Om den är inställd på OpenGL och du fortfarande ser detta, kan ditt grafikkor
     <message>
         <location filename="../SettingsView.ui" line="147"/>
         <source>32</source>
-        <translation type="unfinished"></translation>
+        <translation>32</translation>
     </message>
     <message>
         <location filename="../SettingsView.ui" line="152"/>
         <source>48</source>
-        <translation type="unfinished"></translation>
+        <translation>48</translation>
     </message>
     <message>
         <location filename="../SettingsView.ui" line="157"/>
         <source>64</source>
-        <translation type="unfinished"></translation>
+        <translation>64</translation>
     </message>
     <message>
         <location filename="../SettingsView.ui" line="162"/>
         <source>96</source>
-        <translation type="unfinished"></translation>
+        <translation>96</translation>
     </message>
     <message>
         <location filename="../SettingsView.ui" line="167"/>
         <source>128</source>
-        <translation type="unfinished"></translation>
+        <translation>128</translation>
     </message>
     <message>
         <location filename="../SettingsView.ui" line="172"/>
         <source>192</source>
-        <translation type="unfinished"></translation>
+        <translation>192</translation>
     </message>
     <message>
         <location filename="../SettingsView.ui" line="177"/>
         <source>256</source>
-        <translation type="unfinished"></translation>
+        <translation>256</translation>
     </message>
     <message>
         <location filename="../SettingsView.ui" line="182"/>
         <source>384</source>
-        <translation type="unfinished"></translation>
+        <translation>384</translation>
     </message>
     <message>
         <location filename="../SettingsView.ui" line="187"/>
