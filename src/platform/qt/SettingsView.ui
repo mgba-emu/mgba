@@ -144,77 +144,77 @@
               </property>
               <item>
                <property name="text">
-                <string>32</string>
+                <string notr="true">32</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>48</string>
+                <string notr="true">48</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>64</string>
+                <string notr="true">64</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>96</string>
+                <string notr="true">96</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>128</string>
+                <string notr="true">128</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>192</string>
+                <string notr="true">192</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>256</string>
+                <string notr="true">256</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>384</string>
+                <string notr="true">384</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>512</string>
+                <string notr="true">512</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>768</string>
+                <string notr="true">768</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>1024</string>
+                <string notr="true">1024</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>1536</string>
+                <string notr="true">1536</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>2048</string>
+                <string notr="true">2048</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>3072</string>
+                <string notr="true">3072</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>4096</string>
+                <string notr="true">4096</string>
                </property>
               </item>
              </widget>
@@ -250,22 +250,22 @@
               </property>
               <item>
                <property name="text">
-                <string>22050</string>
+                <string notr="true">22050</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>32000</string>
+                <string notr="true">32000</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>44100</string>
+                <string notr="true">44100</string>
                </property>
               </item>
               <item>
                <property name="text">
-                <string>48000</string>
+                <string notr="true">48000</string>
                </property>
               </item>
              </widget>
