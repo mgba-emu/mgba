@@ -5239,78 +5239,7 @@ OpenGL olarak ayarlıysa ve hala bu hatayı görüyorsanız grafik kartınız ve
     </message>
     <message>
         <location filename="../SettingsView.ui" line="140"/>
-        <location filename="../SettingsView.ui" line="202"/>
         <source>1536</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="147"/>
-        <source>32</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="152"/>
-        <source>48</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="157"/>
-        <source>64</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="162"/>
-        <source>96</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="167"/>
-        <source>128</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="172"/>
-        <source>192</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="177"/>
-        <source>256</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="182"/>
-        <source>384</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="187"/>
-        <source>512</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="192"/>
-        <source>768</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="197"/>
-        <source>1024</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="207"/>
-        <source>2048</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="212"/>
-        <source>3072</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="217"/>
-        <source>4096</source>
         <translation></translation>
     </message>
     <message>
@@ -5325,23 +5254,7 @@ OpenGL olarak ayarlıysa ve hala bu hatayı görüyorsanız grafik kartınız ve
     </message>
     <message>
         <location filename="../SettingsView.ui" line="246"/>
-        <location filename="../SettingsView.ui" line="263"/>
         <source>44100</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="253"/>
-        <source>22050</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="258"/>
-        <source>32000</source>
-        <translation></translation>
-    </message>
-    <message>
-        <location filename="../SettingsView.ui" line="268"/>
-        <source>48000</source>
         <translation></translation>
     </message>
     <message>
