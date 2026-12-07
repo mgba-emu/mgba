@@ -177,6 +177,7 @@ uint32_t mImageColorConvert(uint32_t color, const struct mImage* from, enum mCol
 
 #ifdef USE_FREETYPE
 struct mFont* mFontOpen(const char* path);
+struct mFont* mFontOpenVF(struct VFile* vf);
 void mFontDestroy(struct mFont*);
 
 unsigned mFontSize(const struct mFont*);
