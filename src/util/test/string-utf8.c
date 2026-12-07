@@ -154,7 +154,7 @@ M_TEST_DEFINE(utf16to8Cjk) {
 }
 
 M_TEST_DEFINE(utf8to16Ascii) {
-	const char* hello = "Hello";
+	const char hello[] = "Hello";
 	uint16_t* hello16 = utf8to16(hello, sizeof(hello));
 	assert_memory_equal(hello16, ((const uint16_t[]) { 'H', 'e', 'l', 'l', 'o', 0}), 12);
 	free(hello16);
