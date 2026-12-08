@@ -121,6 +121,7 @@ static const char* _modeName(enum GBASIOMode mode) {
 }
 
 // Todo: If we can't init the driver, should we abort starting mGBA?
+// Todo: Only run driver if uart is actually used by the GBA software
 static bool GBASIOUnixInit(struct GBASIODriver* driver) {
 	struct GBASIOUnix* unix = (struct GBASIOUnix*) driver;
 	struct sockaddr_un my_addr;
@@ -311,10 +312,15 @@ static ssize_t _receive_byte(struct GBASIOUnix* unix, uint32_t cyclesLate) {
 	// }
 
 	uint8_t data = 0;
-	ssize_t ret = read(unix->peer_socket, &data, sizeof(data));
-	/* Expecting exactly one byte */
-	if (ret != 1) {
-		return ret;
+
+	// Expecting exactly one byte
+	if (read(unix->peer_socket, &data, sizeof(data)) != 1) {
+		/* We expect these two errors as they indicate that there is no data to read at the moment
+		 * But there might be data in the future, so this is not an error but a successful read */
+		if (errno == EAGAIN || errno == EWOULDBLOCK)
+			return 1;
+		// Otherwiese, its an error! This includes ret == 0, which is end of file / closed socket
+		return -1;
 	}
 
 	if (!unix->uart.receive_enable) {
@@ -334,7 +340,7 @@ static ssize_t _receive_byte(struct GBASIOUnix* unix, uint32_t cyclesLate) {
 		/* ToDo: What does hardware do when the last byte wasn't read by the application yet?
 		 * Overwrite the last byte? Drop the new byte? */
 		unix->receive_fifo = data;
-		/* Mark that we got data */
+		// Mark that we got data
 		unix->receive_fifo_offset = 1;
 	}
 
@@ -342,11 +348,11 @@ static ssize_t _receive_byte(struct GBASIOUnix* unix, uint32_t cyclesLate) {
 		unix->receive_fifo, unix->receive_fifo_offset, data, "recv: receive_fifo"
 	);
 
-	/* We added a byte, mark the receive buffer as non-empty */
-	unix->uart.receive_fifo_empty = 0; /* 0=Not empty, 1=Empty */
+	// We added a byte, mark the receive buffer as non-empty
+	unix->uart.receive_fifo_empty = 0; // 0=Not empty, 1=Empty
 	unix->siodriver.p->p->sio.siocnt = unix->uart_bytes;
 
-	/* Only raise IRQ when the flag has been cleared */
+	// Only raise IRQ when the flag has been cleared
 	if (!(unix->siodriver.p->p->memory.io[GBA_REG(IF)] & (1 << GBA_IRQ_SIO))) {
 		GBARaiseIRQ(unix->siodriver.p->p, GBA_IRQ_SIO, cyclesLate);
 	}
@@ -385,6 +391,11 @@ static ssize_t _send_byte(struct GBASIOUnix* unix) {
 	}
 }
 
+/* Currently, this is the only reocurring / periodic callback
+ * It handles both receive and transmit of the UART<->UNIX
+ * This is not ideal as those are independend of each other, so two callbacks would mimic
+ * that behavior more accurately. In praxis this shouldn't matter.
+ * Todo: Check was the hardware actually does, are they actually independend? */
 static void GBASIOUnixProcessEvents(struct mTiming* timing, void* context, uint32_t cyclesLate) {
 	struct GBASIOUnix * unix = (struct GBASIOUnix*) context;
 
@@ -403,8 +414,7 @@ static void GBASIOUnixProcessEvents(struct mTiming* timing, void* context, uint3
 		return;
 	}
 
-	ssize_t ret = _receive_byte(unix, cyclesLate);
-	if ((ret == 0) || ((ret == -1) && (errno != EAGAIN && errno != EWOULDBLOCK))) {
+	if (_receive_byte(unix, cyclesLate) != 1) {
 		puts("GBASIOUnixProcessEvents: _receive_byte() failed!");
 		GBASIOUnixReset((struct GBASIODriver *) context);
 		return;
