@@ -298,6 +298,10 @@ uint16_t* utf8to16(const char* utf8, size_t length) {
 		}
 		uint32_t unichar = utf8Char(&utf8, &length);
 		size_t size = toUtf16(unichar, buffer);
+		if (size == 0) {
+			free(utf16);
+			return NULL;
+		}
 		utf16Length += size;
 		if (utf16Length < utf16TotalSize) {
 			memcpy(offset, buffer, size * 2);
