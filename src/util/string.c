@@ -253,6 +253,9 @@ char* utf16to8(const uint16_t* utf16, size_t length) {
 			offset += bytes;
 		} else if (!utf8) {
 			utf8TotalBytes = toPow2(utf8Length);
+			if (utf8TotalBytes < 4) {
+				utf8TotalBytes = 4;
+			}
 			utf8 = malloc(utf8TotalBytes);
 			if (!utf8) {
 				return NULL;
@@ -343,11 +346,14 @@ char* latin1ToUtf8(const char* latin1, size_t length) {
 		size_t bytes = toUtf8(unichar, buffer);
 		utf8Length += bytes;
 		if (!utf8) {
-			utf8 = malloc(length);
+			utf8TotalBytes = toPow2(length);
+			if (utf8TotalBytes < 2) {
+				utf8TotalBytes = 2;
+			}
+			utf8 = malloc(utf8TotalBytes);
 			if (!utf8) {
 				return NULL;
 			}
-			utf8TotalBytes = length;
 			memcpy(utf8, buffer, bytes);
 			utf8Offset = utf8 + bytes;
 		} else if (utf8Length < utf8TotalBytes) {
@@ -412,11 +418,14 @@ char* gbkToUtf8(const char* gbk, size_t length) {
 		size_t bytes = toUtf8(unichar, buffer);
 		utf8Length += bytes;
 		if (!utf8) {
-			utf8 = malloc(length);
+			utf8TotalBytes = toPow2(utf8Length);
+			if (utf8TotalBytes < 4) {
+				utf8TotalBytes = 4;
+			}
+			utf8 = malloc(utf8TotalBytes);
 			if (!utf8) {
 				return NULL;
 			}
-			utf8TotalBytes = length;
 			memcpy(utf8, buffer, bytes);
 			utf8Offset = utf8 + bytes;
 		} else if (utf8Length < utf8TotalBytes) {
