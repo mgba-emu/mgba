@@ -308,6 +308,9 @@ uint16_t* utf8to16(const char* utf8, size_t length) {
 			offset += size;
 		} else if (!utf16) {
 			utf16TotalSize = toPow2(utf16Length);
+			if (utf16TotalSize < 2) {
+				utf16TotalSize = 2;
+			}
 			utf16 = malloc(utf16TotalSize * 2);
 			if (!utf16) {
 				return NULL;
