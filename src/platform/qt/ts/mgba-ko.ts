@@ -132,7 +132,7 @@ Download size: %3</source>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="82"/>
         <source>Verifying download failed. Please update manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드 확인에 실패했습니다. 수동으로 업데이트하세요.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="86"/>
@@ -150,12 +150,12 @@ Download size: %3</source>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="67"/>
         <source>Update failed</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트 실패</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="68"/>
         <source>Unable to locate executable for updating.</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트용 실행 파일을 찾을 수 없습니다.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="106"/>
@@ -254,7 +254,7 @@ Download size: %3</source>
     <message>
         <location filename="../AudioProcessorDummy.cpp" line="31"/>
         <source>Can&apos;t start an audio processor without input</source>
-        <translation type="unfinished">입력 없이 오디오 프로세서를 시작할 수 없음</translation>
+        <translation>입력 없이 오디오 프로세서를 시작할 수 없음</translation>
     </message>
 </context>
 <context>
@@ -267,7 +267,7 @@ Download size: %3</source>
     <message>
         <location filename="../AudioProcessorQt.cpp" line="75"/>
         <source>Audio outputting to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>오디오 출력 %1</translation>
     </message>
 </context>
 <context>
@@ -283,7 +283,7 @@ Download size: %3</source>
     <message>
         <location filename="../scripting/AutorunScriptModel.cpp" line="32"/>
         <source>Could not load autorun script settings: unknown script info format %1</source>
-        <translation type="unfinished"></translation>
+        <translation>자동 실행 스크립트 설정을 불러올 수 없습니다: 알 수 없는 스크립트 정보 형식 %1</translation>
     </message>
 </context>
 <context>
@@ -329,7 +329,7 @@ Download size: %3</source>
     <message>
         <location filename="../BattleChipModel.cpp" line="113"/>
         <source>Failed to open chip names list</source>
-        <translation type="unfinished"></translation>
+        <translation>칩 이름 목록 열기 실패</translation>
     </message>
 </context>
 <context>
@@ -4665,7 +4665,7 @@ Download size: %3</source>
     <message>
         <location filename="../ReportView.ui" line="67"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;To file a bug report, please first generate a report file to attach to the bug report you&apos;re about to file. It is recommended that you include the save files, as these often help with debugging issues. This will collect some information about the version of {projectName} you&apos;re running, your configuration, your computer, and the game you currently have open (if any). Once this collection is completed you can review all of the information gathered below and save it to a zip file. The collection will automatically attempt to redact any personal information, such as your username if it&apos;s in any of the paths gathered, but just in case you can edit it afterwards. After you have generated and saved it, please click the button below or go to &lt;a href=&quot;https://mgba.io/i/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#2980b9;&quot;&gt;mgba.io/i&lt;/span&gt;&lt;/a&gt; to file the bug report on GitHub. Make sure to attach the report you generated!&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;버그 보고서를 제출하려면 먼저 보고하려는 버그 보고서에 첨부할 보고서 파일을 생성하세요. 디버깅 문제에 도움이 되는 경우가 많으므로 저장 파일을 포함하는 것이 좋습니다. 이렇게 하면 실행 중인 {projectName} 버전, 구성, 컴퓨터, 현재 열려 있는 게임에 대한 일부 정보가 수집됩니다. 이 수집이 완료되면 아래에 수집된 모든 정보를 검토하고 zip 파일로 저장할 수 있습니다. 컬렉션은 사용자 이름과 같은 개인 정보가 수집된 경로에 있는 경우 자동으로 수정을 시도하지만 나중에 수정할 수 있는 경우를 대비하여 수정합니다. 생성 및 저장한 후 아래 버튼을 클릭하거나 &lt;a href=&quot;https://mgba.io/i/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#2980b9;&quot; &gt;mgba.io/i&lt;/span&gt;&lt;/a&gt;를 방문하여 GitHub에 버그 보고서를 제출하세요. 생성한 보고서를 반드시 첨부하세요!&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;버그를 제보하려면 먼저 제보 시 첨부할 보고서 파일을 생성해 주세요. 세이브 파일은 문제의 원인을 파악하는 데 도움이 되는 경우가 많으므로 함께 포함하는 것을 권장합니다. 보고서에는 현재 실행 중인 {projectName}의 버전, 설정, 컴퓨터 환경 및 현재 실행 중인 게임(있는 경우)에 대한 정보가 수집됩니다. 정보 수집이 완료되면 아래에서 수집된 모든 정보를 검토하고 zip 파일로 저장할 수 있습니다. 수집 과정에서 파일 경로에 포함된 사용자 이름 등의 개인정보는 자동으로 제거하도록 시도하며, 필요한 경우 수집 완료 후 직접 수정할 수 있습니다. 보고서를 생성하고 저장한 후 아래 버튼을 클릭하거나 &lt;a href=&quot;https://mgba.io/i/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#2980b9;&quot;&gt;mgba.io/i&lt;/span&gt;&lt;/a&gt; 웹사이트에 접속하여 GitHub에 버그를 제보해 주세요. 생성한 보고서 파일을 반드시 첨부해 주세요!&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../ReportView.ui" line="85"/>
