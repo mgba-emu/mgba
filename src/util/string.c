@@ -261,14 +261,16 @@ char* utf16to8(const uint16_t* utf16, size_t length) {
 			offset = utf8 + bytes;
 		} else if (utf8Length >= utf8TotalBytes) {
 			ptrdiff_t o = offset - utf8;
-			utf8TotalBytes *= 2;
+			while (utf8TotalBytes < utf8Length) {
+				utf8TotalBytes *= 2;
+			}
 			char* newUTF8 = realloc(utf8, utf8TotalBytes);
-			offset = o + newUTF8;
 			if (!newUTF8) {
 				free(utf8);
 				return NULL;
 			}
 			utf8 = newUTF8;
+			offset = o + utf8;
 			memcpy(offset, buffer, bytes);
 			offset += bytes;
 		}
@@ -309,14 +311,16 @@ uint16_t* utf8to16(const char* utf8, size_t length) {
 			offset = utf16 + size;
 		} else if (utf16Length >= utf16TotalSize) {
 			ptrdiff_t o = offset - utf16;
-			utf16TotalSize *= 2;
+			while (utf16TotalSize < utf16Length) {
+				utf16TotalSize *= 2;
+			}
 			uint16_t* newUTF16 = realloc(utf16, utf16TotalSize * 2);
-			offset = o + newUTF16;
 			if (!newUTF16) {
 				free(utf16);
 				return NULL;
 			}
 			utf16 = newUTF16;
+			offset = o + utf16;
 			memcpy(offset, buffer, size * 2);
 			offset += size;
 		}
@@ -343,11 +347,11 @@ char* latin1ToUtf8(const char* latin1, size_t length) {
 		size_t bytes = toUtf8(unichar, buffer);
 		utf8Length += bytes;
 		if (!utf8) {
-			utf8 = malloc(length);
+			utf8TotalBytes = length < bytes ? bytes : length;
+			utf8 = malloc(utf8TotalBytes);
 			if (!utf8) {
 				return NULL;
 			}
-			utf8TotalBytes = length;
 			memcpy(utf8, buffer, bytes);
 			utf8Offset = utf8 + bytes;
 		} else if (utf8Length < utf8TotalBytes) {
@@ -355,13 +359,18 @@ char* latin1ToUtf8(const char* latin1, size_t length) {
 			utf8Offset += bytes;
 		} else if (utf8Length >= utf8TotalBytes) {
 			ptrdiff_t o = utf8Offset - utf8;
-			char* newUTF8 = realloc(utf8, utf8TotalBytes * 2);
-			utf8Offset = o + newUTF8;
+			size_t newTotal = utf8TotalBytes * 2;
+			while (newTotal < utf8Length) {
+				newTotal *= 2;
+			}
+			char* newUTF8 = realloc(utf8, newTotal);
 			if (!newUTF8) {
 				free(utf8);
 				return 0;
 			}
 			utf8 = newUTF8;
+			utf8TotalBytes = newTotal;
+			utf8Offset = o + utf8;
 			memcpy(utf8Offset, buffer, bytes);
 			utf8Offset += bytes;
 		}
@@ -412,11 +421,11 @@ char* gbkToUtf8(const char* gbk, size_t length) {
 		size_t bytes = toUtf8(unichar, buffer);
 		utf8Length += bytes;
 		if (!utf8) {
-			utf8 = malloc(length);
+			utf8TotalBytes = length < bytes ? bytes : length;
+			utf8 = malloc(utf8TotalBytes);
 			if (!utf8) {
 				return NULL;
 			}
-			utf8TotalBytes = length;
 			memcpy(utf8, buffer, bytes);
 			utf8Offset = utf8 + bytes;
 		} else if (utf8Length < utf8TotalBytes) {
@@ -424,13 +433,18 @@ char* gbkToUtf8(const char* gbk, size_t length) {
 			utf8Offset += bytes;
 		} else if (utf8Length >= utf8TotalBytes) {
 			ptrdiff_t o = utf8Offset - utf8;
-			char* newUTF8 = realloc(utf8, utf8TotalBytes * 2);
-			utf8Offset = o + newUTF8;
+			size_t newTotal = utf8TotalBytes * 2;
+			while (newTotal < utf8Length) {
+				newTotal *= 2;
+			}
+			char* newUTF8 = realloc(utf8, newTotal);
 			if (!newUTF8) {
 				free(utf8);
 				return 0;
 			}
 			utf8 = newUTF8;
+			utf8TotalBytes = newTotal;
+			utf8Offset = o + utf8;
 			memcpy(utf8Offset, buffer, bytes);
 			utf8Offset += bytes;
 		}
