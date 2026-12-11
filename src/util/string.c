@@ -368,7 +368,8 @@ char* latin1ToUtf8(const char* latin1, size_t length) {
 			utf8Offset += bytes;
 		} else if (utf8Length >= utf8TotalBytes) {
 			ptrdiff_t o = utf8Offset - utf8;
-			char* newUTF8 = realloc(utf8, utf8TotalBytes * 2);
+			utf8TotalBytes *= 2;
+			char* newUTF8 = realloc(utf8, utf8TotalBytes);
 			utf8Offset = o + newUTF8;
 			if (!newUTF8) {
 				free(utf8);
@@ -440,7 +441,8 @@ char* gbkToUtf8(const char* gbk, size_t length) {
 			utf8Offset += bytes;
 		} else if (utf8Length >= utf8TotalBytes) {
 			ptrdiff_t o = utf8Offset - utf8;
-			char* newUTF8 = realloc(utf8, utf8TotalBytes * 2);
+			utf8TotalBytes *= 2;
+			char* newUTF8 = realloc(utf8, utf8TotalBytes);
 			utf8Offset = o + newUTF8;
 			if (!newUTF8) {
 				free(utf8);
