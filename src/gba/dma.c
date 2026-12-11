@@ -421,12 +421,14 @@ void GBADMADeserialize(struct GBA* gba, const struct GBASerializedState* state) 
 		}
 
 		uint32_t width = 2 << GBADMARegisterGetWidth(gba->memory.dma[i].reg);
+		gba->memory.dma[i].destOffset = DMA_OFFSET[GBADMARegisterGetDestControl(gba->memory.dma[i].reg)] * width;
+		gba->memory.dma[i].sourceOffset = DMA_OFFSET[GBADMARegisterGetSrcControl(gba->memory.dma[i].reg)] * width;
 		if (gba->memory.dma[i].source >= GBA_BASE_ROM0 && gba->memory.dma[i].source < GBA_BASE_SRAM) {
 			gba->memory.dma[i].sourceOffset = width;
-		} else {
-			gba->memory.dma[i].sourceOffset = DMA_OFFSET[GBADMARegisterGetSrcControl(gba->memory.dma[i].reg)] * width;
+		} else if ((i == 1 || i == 2) && GBADMARegisterGetTiming(gba->memory.dma[i].reg) == GBA_DMA_TIMING_CUSTOM) {
+			gba->memory.dma[i].sourceOffset = DMA_OFFSET[GBADMARegisterGetSrcControl(gba->memory.dma[i].reg)] * 4;
+			gba->memory.dma[i].destOffset = 0;
 		}
-		gba->memory.dma[i].destOffset = DMA_OFFSET[GBADMARegisterGetDestControl(gba->memory.dma[i].reg)] * width;
 	}
 	LOAD_32(gba->memory.dma[0].latch, 0, &state->dmaTransferRegister);
 	if (version >= GBASavestateMagic + 0xA) {
