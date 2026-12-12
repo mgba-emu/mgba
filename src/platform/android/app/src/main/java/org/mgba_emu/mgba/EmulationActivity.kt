@@ -71,6 +71,7 @@ class EmulationActivity : AppCompatActivity() {
         setContentView(binding.root)
         enableFullScreenImmersive()
 
+        // Android 13 supports non-nullable model retrieving
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             currentGame = intent.getParcelableExtra(GameModel.launchId, GameModel::class.java)
         } else {
