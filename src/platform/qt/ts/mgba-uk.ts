@@ -6,27 +6,27 @@
     <message>
         <location filename="../library/LibraryModel.cpp" line="428"/>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Назва</translation>
     </message>
     <message>
         <location filename="../library/LibraryModel.cpp" line="430"/>
         <source>Location</source>
-        <translation type="unfinished"></translation>
+        <translation>Розташування</translation>
     </message>
     <message>
         <location filename="../library/LibraryModel.cpp" line="432"/>
         <source>Platform</source>
-        <translation type="unfinished"></translation>
+        <translation>Платформа</translation>
     </message>
     <message>
         <location filename="../library/LibraryModel.cpp" line="434"/>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Розмір</translation>
     </message>
     <message>
         <location filename="../library/LibraryModel.cpp" line="436"/>
         <source>CRC32</source>
-        <translation type="unfinished"></translation>
+        <translation>CRC32</translation>
     </message>
 </context>
 <context>
@@ -44,7 +44,7 @@
     <message>
         <location filename="../utils.cpp" line="140"/>
         <source>All ROMs (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>Усі ROMs (%1)</translation>
     </message>
     <message>
         <location filename="../utils.cpp" line="142"/>
@@ -72,7 +72,7 @@
     <message>
         <location filename="../AboutScreen.ui" line="68"/>
         <source>{projectName} would like to thank the following patrons from Patreon:</source>
-        <translation type="unfinished"></translation>
+        <translation>{projectName} хоче подякувати таким патронам із Patreon:</translation>
     </message>
     <message>
         <location filename="../AboutScreen.ui" line="86"/>
@@ -83,7 +83,7 @@ Game Boy Advance is a registered trademark of Nintendo Co., Ltd.</source>
     <message>
         <location filename="../AboutScreen.ui" line="177"/>
         <source>{projectName} is an open-source Game Boy Advance emulator</source>
-        <translation type="unfinished"></translation>
+        <translation>{projectName} це емулятор Game Boy Advance з відкритим кодом</translation>
     </message>
 </context>
 <context>
@@ -91,7 +91,7 @@ Game Boy Advance is a registered trademark of Nintendo Co., Ltd.</source>
     <message>
         <location filename="../ApplicationUpdatePrompt.ui" line="14"/>
         <source>An update is available</source>
-        <translation type="unfinished"></translation>
+        <translation>Доступне оновлення</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="27"/>
@@ -103,40 +103,44 @@ Game Boy Advance is a registered trademark of Nintendo Co., Ltd.</source>
         <location filename="../ApplicationUpdatePrompt.cpp" line="43"/>
         <source>
 Do you want to download and install it now? You will need to restart the emulator when the download is complete.</source>
-        <translation type="unfinished"></translation>
+        <translation>
+Ви хочете завантажити та встановити зараз? Вам потрібно буде перезапустити емулятор після завершення завантаження</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="46"/>
         <source>
 Auto-update is not available on this platform. If you wish to update you will need to do it manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>
+Авто оновлення не доступне на цій платформі. Якщо ви хочете оновити, Вам потрібно зробити це самостійно</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="50"/>
         <source>Current version: %1
 New version: %2
 Download size: %3</source>
-        <translation type="unfinished"></translation>
+        <translation>Поточна версія: %1
+Нова версія: %2
+Розмір завантаження: %3</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="68"/>
         <source>Downloading update...</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантаження оновлення...</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="82"/>
         <source>Verifying download failed. Please update manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося перевірити завантаження. Будь ласка, оновіть вручну.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="86"/>
         <source>Downloading failed. Please update manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>Помилка завантаження. Будь ласка оновіть вручну.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="88"/>
         <source>Downloading done. Press OK to restart %1 and install the update.</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантажено. Натисніть OK щоб перезапустити %1 та встановити оновлення</translation>
     </message>
 </context>
 <context>
@@ -144,17 +148,17 @@ Download size: %3</source>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="67"/>
         <source>Update failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Помилка оновлення</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="68"/>
         <source>Unable to locate executable for updating.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося знайти виконуваний файл для оновлення.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="106"/>
         <source>Stable</source>
-        <translation type="unfinished"></translation>
+        <translation>Стабільна</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="109"/>
