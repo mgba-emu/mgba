@@ -22,6 +22,7 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <cstdint>
+#include <sstream>
 
 namespace fs = std::filesystem;
 
@@ -118,10 +119,10 @@ namespace ZipUtils {
             return false;
         }
 
-        std::string manifestContent = "{\"app_id\":\"" + appId + "\",\"version\":1}";
+        std::string manifestContent = "app_id=" + appId + "\nversion=1\n";
         zip_fileinfo manifestInfo{};
 
-        if (zipOpenNewFileInZip(zf, ".app_manifest.json", &manifestInfo, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_DEFAULT_COMPRESSION) == ZIP_OK) {
+        if (zipOpenNewFileInZip(zf, ".app_manifest", &manifestInfo, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_DEFAULT_COMPRESSION) == ZIP_OK) {
             zipWriteInFileInZip(zf, manifestContent.c_str(), manifestContent.length());
             zipCloseFileInZip(zf);
         } else {
@@ -212,7 +213,7 @@ namespace ZipUtils {
         unzFile uz = unzOpen2(nullptr, &filefunc);
         if (!uz) return false;
 
-        if (unzLocateFile(uz, ".app_manifest.json", 1) != UNZ_OK) {
+        if (unzLocateFile(uz, ".app_manifest", 1) != UNZ_OK) {
             LOGE("Invalid backup: Missing manifest.");
             unzClose(uz);
             return false;
@@ -224,9 +225,18 @@ namespace ZipUtils {
             unzCloseCurrentFile(uz);
 
             std::string manifestContent(manifestBuf);
-            std::string targetSignature = "\"app_id\":\"" + expectedAppId + "\"";
+            std::istringstream stream(manifestContent);
+            std::string line;
+            bool validAppId = false;
 
-            if (manifestContent.find(targetSignature) == std::string::npos) {
+            while (std::getline(stream, line)) {
+                if (line == "app_id=" + expectedAppId) {
+                    validAppId = true;
+                    break;
+                }
+            }
+
+            if (!validAppId) {
                 LOGE("Invalid backup: App ID mismatch.");
                 unzClose(uz);
                 return false;
@@ -249,7 +259,7 @@ namespace ZipUtils {
             unzGetCurrentFileInfo(uz, &file_info, filename, sizeof(filename), nullptr, 0, nullptr, 0);
 
             std::string entryName(filename);
-            if (entryName == ".app_manifest.json") continue;
+            if (entryName == ".app_manifest") continue;
 
             if (entryName.find("..") != std::string::npos || (!entryName.empty() && entryName[0] == '/')) {
                 LOGW("Skipping invalid path: %s", entryName.c_str());
