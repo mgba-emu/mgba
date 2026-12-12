@@ -88,7 +88,7 @@ void SDLInputDriver::setPlayerId(int id) {
 
 bool SDLInputDriver::supportsPolling() const {
 	// XXX: SDL_PumpEvents can cause the runloop to re-enter, at least on Windows
-	// So to avoic re-entering the SDL polling in the meantime, we have to reject
+	// So to avoid re-entering the SDL polling in the meantime, we have to reject
 	// polling while locked.
 	if (!s_eventsRwLock.tryLockForRead(0)) {
 		return false;

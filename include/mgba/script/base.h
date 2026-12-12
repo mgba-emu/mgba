@@ -22,6 +22,7 @@ struct mScriptContext;
 void mScriptContextAttachImage(struct mScriptContext* context);
 void mScriptContextAttachStdlib(struct mScriptContext* context);
 void mScriptContextAttachSocket(struct mScriptContext* context);
+void mScriptContextSetDefaultFont(struct mScriptContext* context, const void* buffer, size_t length, float size);
 
 CXX_GUARD_END
 

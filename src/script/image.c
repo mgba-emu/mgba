@@ -15,6 +15,7 @@ mSCRIPT_DECLARE_STRUCT(mPainter);
 mSCRIPT_DECLARE_STRUCT(mScriptPainter);
 #ifdef USE_FREETYPE
 mSCRIPT_DECLARE_STRUCT(mTextRunMetrics);
+void _mPainterLoadDefaultFont(struct mPainter* painter);
 #endif
 
 static struct mScriptValue* _mImageNew(unsigned width, unsigned height) {
@@ -45,10 +46,50 @@ static struct mScriptValue* _mImageLoad(const char* path) {
 }
 #endif
 
+static struct mScriptValue* _mImageLoadFromBuffer(struct mScriptString* buffer) {
+	struct VFile* vf = VFileFromConstMemory(buffer->buffer, buffer->size);
+	struct mImage* image = mImageLoadVF(vf);
+	vf->close(vf);
+	if (!image) {
+		return NULL;
+	}
+	struct mScriptValue* result = mScriptValueAlloc(mSCRIPT_TYPE_MS_S(mImage));
+	result->value.opaque = image;
+	result->flags = mSCRIPT_VALUE_FLAG_DEINIT;
+	return result;
+}
+
+static struct mScriptValue* _mImageSaveToBuffer(const struct mImage* image, const char* format) {
+	struct VFile* vf = VFileMemChunk(NULL, 0);
+	if (!vf) {
+		return NULL;
+	}
+	struct mScriptValue* ret = NULL;
+	if (!mImageSaveVF(image, vf, format)) {
+		goto out;
+	}
+	ssize_t size = vf->size(vf);
+	if (size < 1) {
+		goto out;
+	}
+	void* data = vf->map(vf, size, MAP_READ);
+	if (!data) {
+		goto out;
+	}
+	ret = mScriptStringCreateFromBytes(data, size);
+	vf->unmap(vf, data, size);
+out:
+	vf->close(vf);
+	return ret;
+}
+
 static struct mScriptValue* _mImageNewPainter(struct mScriptValue* image) {
 	mScriptValueRef(image);
 	struct mScriptPainter* painter = malloc(sizeof(*painter));
 	mPainterInit(&painter->painter, image->value.opaque);
+#ifdef USE_FREETYPE
+	_mPainterLoadDefaultFont(&painter->painter);
+#endif
 	painter->image = image;
 	painter->ppainter = &painter->painter;
 	struct mScriptValue* result = mScriptValueAlloc(mSCRIPT_TYPE_MS_S(mScriptPainter));
@@ -78,6 +119,11 @@ mSCRIPT_DEFINE_STRUCT_BINDING_DEFAULTS(mImage, save)
 mSCRIPT_DEFINE_DEFAULTS_END;
 #endif
 
+mSCRIPT_DECLARE_STRUCT_C_METHOD_WITH_DEFAULTS(mImage, WSTR, saveToBuffer, _mImageSaveToBuffer, 1, CHARP, format);
+mSCRIPT_DEFINE_STRUCT_BINDING_DEFAULTS(mImage, saveToBuffer)
+	mSCRIPT_CHARP("PNG")
+mSCRIPT_DEFINE_DEFAULTS_END;
+
 mSCRIPT_DEFINE_STRUCT(mImage)
 	mSCRIPT_DEFINE_CLASS_DOCSTRING(
 		"A single, static image."
@@ -87,6 +133,8 @@ mSCRIPT_DEFINE_STRUCT(mImage)
 	mSCRIPT_DEFINE_DOCSTRING("Save the image to a file. Currently, only `PNG` format is supported")
 	mSCRIPT_DEFINE_STRUCT_METHOD(mImage, save)
 #endif
+	mSCRIPT_DEFINE_DOCSTRING("Save the image into a buffer. Currently, only `PNG` format is supported")
+	mSCRIPT_DEFINE_STRUCT_METHOD(mImage, saveToBuffer)
 	mSCRIPT_DEFINE_DOCSTRING("Get the ARGB value of the pixel at a given coordinate")
 	mSCRIPT_DEFINE_STRUCT_METHOD(mImage, getPixel)
 	mSCRIPT_DEFINE_DOCSTRING("Set the ARGB value of the pixel at a given coordinate")
@@ -105,6 +153,7 @@ mSCRIPT_BIND_FUNCTION(mImageNew_Binding, W(mImage), _mImageNew, 2, U32, width, U
 #ifdef ENABLE_VFS
 mSCRIPT_BIND_FUNCTION(mImageLoad_Binding, W(mImage), _mImageLoad, 1, CHARP, path);
 #endif
+mSCRIPT_BIND_FUNCTION(mImageLoadFromBuffer_Binding, W(mImage), _mImageLoadFromBuffer, 1, STR, buffer);
 mSCRIPT_BIND_FUNCTION(mImageNewPainter_Binding, W(mScriptPainter), _mImageNewPainter, 1, W(mImage), image);
 
 void _mPainterSetBlend(struct mPainter* painter, bool enable) {
@@ -128,6 +177,13 @@ void _mPainterSetStrokeColor(struct mPainter* painter, uint32_t color) {
 }
 
 #ifdef USE_FREETYPE
+void _mPainterSetFontSize(struct mPainter* painter, float pt) {
+	if (!painter->font) {
+		return;
+	}
+	mFontSetSize(painter->font, pt * (1 << mFONT_FRACT_BITS));
+}
+
 void _mPainterLoadFont(struct mPainter* painter, const char* path) {
 	struct mFont* font = mFontOpen(path);
 	if (!font) {
@@ -139,11 +195,42 @@ void _mPainterLoadFont(struct mPainter* painter, const char* path) {
 	painter->font = font;
 }
 
-void _mPainterSetFontSize(struct mPainter* painter, float pt) {
-	if (!painter->font) {
+void _mPainterLoadDefaultFont(struct mPainter* painter) {
+	struct mScriptContext* context = mScriptActiveContext();
+	if (!context) {
 		return;
 	}
-	mFontSetSize(painter->font, pt * (1 << mFONT_FRACT_BITS));
+	struct mScriptValue* image = mScriptContextGetGlobal(context, "image");
+	if (!image) {
+		return;
+	}
+	struct mScriptValue key = mSCRIPT_CHARP("_defaultFont");
+	struct mScriptValue* defaultFont = mScriptTableLookup(image, &key);
+	if (!defaultFont || defaultFont->type != mSCRIPT_TYPE_MS_STR) {
+		return;
+	}
+	struct VFile* fontVf = VFileMemChunk(defaultFont->value.string->buffer, defaultFont->value.string->size);
+	if (!fontVf) {
+		return;
+	}
+	struct mFont* font = mFontOpenVF(fontVf);
+	if (!font) {
+		fontVf->close(fontVf);
+		return;
+	}
+	if (painter->font) {
+		mFontDestroy(painter->font);
+	}
+	painter->font = font;
+
+	key = mSCRIPT_MAKE_CHARP("_defaultFontSize");
+	struct mScriptValue* defaultFontSize = mScriptTableLookup(image, &key);
+	if (defaultFontSize) {
+		struct mScriptValue floatSize;
+		if (defaultFontSize->type->cast(defaultFontSize, &mSTFloat32, &floatSize)) {
+			_mPainterSetFontSize(painter, floatSize.value.f32);
+		}
+	}
 }
 
 struct mScriptValue* _mPainterTextRunMetrics(struct mPainter* painter, const char* text) {
@@ -206,6 +293,7 @@ mSCRIPT_DECLARE_STRUCT_VOID_METHOD(mPainter, drawMask, mPainterDrawMask, 3, CS(m
 #ifdef USE_FREETYPE
 mSCRIPT_DECLARE_STRUCT_VOID_METHOD_WITH_DEFAULTS(mPainter, drawText, mPainterDrawText, 4, CHARP, text, S32, x, S32, y, S32, alignment);
 mSCRIPT_DECLARE_STRUCT_VOID_METHOD(mPainter, loadFont, _mPainterLoadFont, 1, CHARP, path);
+mSCRIPT_DECLARE_STRUCT_VOID_METHOD(mPainter, loadDefaultFont, _mPainterLoadDefaultFont, 0);
 mSCRIPT_DECLARE_STRUCT_VOID_METHOD(mPainter, setFontSize, _mPainterSetFontSize, 1, F32, pt);
 mSCRIPT_DECLARE_STRUCT_METHOD(mPainter, W(mTextRunMetrics), textRunMetrics, _mPainterTextRunMetrics, 1, CHARP, text);
 mSCRIPT_DECLARE_STRUCT_METHOD(mPainter, W(mSize), textBoxSize, _mPainterTextBoxSize, 1, CHARP, text);
@@ -251,6 +339,8 @@ mSCRIPT_DEFINE_STRUCT(mPainter)
 	mSCRIPT_DEFINE_STRUCT_METHOD(mPainter, drawText)
 	mSCRIPT_DEFINE_DOCSTRING("Load a font from a given filename")
 	mSCRIPT_DEFINE_STRUCT_METHOD(mPainter, loadFont)
+	mSCRIPT_DEFINE_DOCSTRING("Load the default font")
+	mSCRIPT_DEFINE_STRUCT_METHOD(mPainter, loadDefaultFont)
 	mSCRIPT_DEFINE_DOCSTRING("Set the font size")
 	mSCRIPT_DEFINE_STRUCT_METHOD(mPainter, setFontSize)
 	mSCRIPT_DEFINE_DOCSTRING(
@@ -319,6 +409,7 @@ void mScriptContextAttachImage(struct mScriptContext* context) {
 #ifdef ENABLE_VFS
 		mSCRIPT_KV_PAIR(load, &mImageLoad_Binding),
 #endif
+		mSCRIPT_KV_PAIR(loadFromBuffer, &mImageLoadFromBuffer_Binding),
 		mSCRIPT_KV_PAIR(newPainter, &mImageNewPainter_Binding),
 		mSCRIPT_KV_SENTINEL
 	});
@@ -327,6 +418,7 @@ void mScriptContextAttachImage(struct mScriptContext* context) {
 #ifdef ENABLE_VFS
 	mScriptContextSetDocstring(context, "image.load", "Load an image from a path. Currently, only `PNG` format is supported");
 #endif
+	mScriptContextSetDocstring(context, "image.loadFromBuffer", "Load an image from a buffer. Currently, only `PNG` format is supported");
 	mScriptContextSetDocstring(context, "image.newPainter", "Create a new painter from an existing image");
 
 	mScriptContextExportConstants(context, "ALIGN", (struct mScriptKVPair[]) {
@@ -339,4 +431,25 @@ void mScriptContextAttachImage(struct mScriptContext* context) {
 		mSCRIPT_CONSTANT_PAIR(mALIGN, BASELINE),
 		mSCRIPT_KV_SENTINEL
 	});
+}
+
+void mScriptContextSetDefaultFont(struct mScriptContext* context, const void* buffer, size_t length, float size) {
+	struct mScriptValue* defaultFont = mScriptStringCreateFromBytes(buffer, length);
+	struct mScriptValue* image = mScriptContextGetGlobal(context, "image");
+	if (!image) {
+		mScriptValueDeref(defaultFont);
+		return;
+	}
+	struct mScriptValue* key = mScriptStringCreateFromASCII("_defaultFont");
+	mScriptTableInsert(image, key, defaultFont);
+	mScriptValueDeref(key);
+
+	if (size) {
+		key = mScriptStringCreateFromASCII("_defaultFontSize");
+		struct mScriptValue* defaultFontSize = mScriptValueAlloc(mSCRIPT_TYPE_MS_F32);
+		defaultFontSize->value.f32 = size;
+		mScriptTableInsert(image, key, defaultFontSize);
+		mScriptValueDeref(key);
+		mScriptValueDeref(defaultFontSize);
+	}
 }
