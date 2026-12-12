@@ -622,7 +622,7 @@ void rtrim(char* string) {
 		return;
 	}
 	char* end = string + strlen(string) - 1;
-	while (isspace((int) *end) && end >= string) {
+	while (end >= string && isspace((int) *end)) {
 		*end = '\0';
 		--end;
 	}
