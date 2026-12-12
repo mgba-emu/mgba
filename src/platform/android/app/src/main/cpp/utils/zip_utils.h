@@ -7,7 +7,7 @@
  * This program is distributed without any warranty. See the GNU General Public License for more details.
  */
 
-#pragma stdheader
+#pragma once
 
 #include <unistd.h>
 #include <fcntl.h>
@@ -16,7 +16,7 @@
 #include <zlib.h>
 #include <minizip/zip.h>
 #include <minizip/ioapi.h>
-#include <__fwd/string.h>
+#include <string>
 
 namespace ZipUtils {
 
