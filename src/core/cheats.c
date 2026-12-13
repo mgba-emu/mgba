@@ -469,8 +469,9 @@ bool mCheatParseEZFChtFile(struct mCheatDevice* device, struct VFile* vf) {
 	struct mCheatSet* set = NULL;
 
 	cheatName[MAX_LINE_LENGTH - 1] = '\0';
+	cheat[MAX_LINE_LENGTH - 1] = '\0';
 	while (true) {
-		ssize_t bytesRead = vf->readline(vf, cheat, sizeof(cheat));
+		ssize_t bytesRead = vf->readline(vf, cheat, sizeof(cheat) - 1);
 		if (bytesRead == 0) {
 			break;
 		}
@@ -520,7 +521,7 @@ bool mCheatParseEZFChtFile(struct mCheatDevice* device, struct VFile* vf) {
 		int digit;
 		while (eq[0] != '\r' && eq[1] != '\n') {
 			if (cheat + bytesRead == eq || eq[0] == '\0') {
-				bytesRead = vf->readline(vf, cheat, sizeof(cheat));
+				bytesRead = vf->readline(vf, cheat, sizeof(cheat) - 1);
 				eq = cheat;
 				if (bytesRead == 0) {
 					break;
