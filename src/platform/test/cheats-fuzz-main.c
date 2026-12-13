@@ -31,6 +31,10 @@ int main(int argc, char** argv) {
 		return 1;
 	}
 
+#ifdef __AFL_HAVE_MANUAL_CONTROL
+	__AFL_INIT();
+#endif
+
 	struct VFile* vf = VFileOpen(argv[3], O_RDONLY);
 	if (!vf) {
 		return 1;
