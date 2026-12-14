@@ -129,6 +129,29 @@ bool LoadSaveState::eventFilter(QObject* object, QEvent* event) {
 			}
 		}
 	}
+	if (event->type() == GamepadButtonEvent::Up()) {
+		switch (static_cast<GamepadButtonEvent*>(event)->platformKey()) {
+		case GBA_KEY_B:
+			if (!m_closeOnRelease) {
+				return false;
+			}
+			m_closeOnRelease = false;
+			event->accept();
+			close();
+			return true;
+		case GBA_KEY_A:
+		case GBA_KEY_START:
+			if (!m_triggerStateOnRelease) {
+				return false;
+			}
+			m_triggerStateOnRelease = false;
+			event->accept();
+			triggerState(m_currentFocus + 1);
+			return true;
+		default:
+			return false;
+		}
+	}
 	if (event->type() == GamepadButtonEvent::Down() || event->type() == GamepadAxisEvent::Type()) {
 		int column = m_currentFocus % 3;
 		int row = m_currentFocus - column;
@@ -157,13 +180,13 @@ bool LoadSaveState::eventFilter(QObject* object, QEvent* event) {
 			column += 1;
 			break;
 		case GBA_KEY_B:
+			m_closeOnRelease = true;
 			event->accept();
-			close();
 			return true;
 		case GBA_KEY_A:
 		case GBA_KEY_START:
+			m_triggerStateOnRelease = true;
 			event->accept();
-			triggerState(m_currentFocus + 1);
 			return true;
 		default:
 			return false;
