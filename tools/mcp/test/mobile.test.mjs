@@ -144,6 +144,13 @@ test('a paired mobile controller streams frames and controls input, speed and Lu
   unauthorized.send(JSON.stringify({ type: 'pair', token: 'wrong' }));
   assert.equal((await once(unauthorized, 'close'))[0], 4001);
 
+  const direct = new WebSocket(`ws://${endpoint}/control`, { ...options, origin });
+  await once(direct, 'open');
+  direct.send(JSON.stringify({ type: 'pair', token: '' }));
+  const directPacket = await new Promise(resolve => direct.once('message', data => resolve(JSON.parse(data))));
+  assert.equal(directPacket.type, 'paired');
+  direct.close();
+
   const crossOrigin = new WebSocket(`ws://${endpoint}/control`, { ...options, origin: 'https://example.com' });
   await assert.rejects(once(crossOrigin, 'open'));
   const ws = new WebSocket(`ws://${endpoint}/control`, { ...options, origin });

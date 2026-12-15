@@ -802,7 +802,7 @@ function handle(message) {
 function connect() {
   socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/control`);
   socket.binaryType = 'arraybuffer';
-  socket.onopen = () => send({ type: 'pair', token });
+  socket.onopen = () => send({ type: 'pair', token: token || '' });
   socket.onmessage = ({ data }) => {
     if (typeof data === 'string') return handle(JSON.parse(data));
     if (attached) playback.receive(data);
@@ -924,5 +924,4 @@ setInterval(() => {
 
 renderConnection();
 renderModels();
-if (token) connect();
-else setPickerStatus('In Willow on the PC, choose Pair iPhone, then scan the QR code with Camera.');
+connect();
