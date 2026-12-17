@@ -41,6 +41,7 @@ Emulation fixes:
  - GBA DMA: Fix DMA count latching behavior (fixes mgba.io/i/3619)
  - GBA DMA: Fix loading audio DMA mid-execution (fixes mgba.io/i/3934)
  - GBA Serialize: Fix some minor save state edge cases
+ - GBA SIO: Fix transfers started in the same SIOCNT write as a mode or speed change
  - GBA Video: Disable BG target 1 blending when OBJ blending (fixes mgba.io/i/2722)
  - GBA Video: Improve emulation of window start/end conditions (fixes mgba.io/i/1945)
  - GBA Video: Fix transparent OBJWIN pixel/sprite priority interaction (fixes mgba.io/i/2809)
