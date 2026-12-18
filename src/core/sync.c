@@ -125,6 +125,27 @@ void mCoreSyncUnlockAudio(struct mCoreSync* sync) {
 	MutexUnlock(&sync->audioBufferMutex);
 }
 
+void mCoreSyncMonitorAudio(struct mCoreSync* sync, const int16_t* samples, size_t frames, unsigned rate) {
+	if (!sync || !frames) {
+		return;
+	}
+	mCoreSyncLockAudio(sync);
+	if (sync->monitorAudio) {
+		const size_t capacity = sizeof(sync->monitorSamples) / sizeof(int16_t) / 2;
+		if (frames > capacity) {
+			samples += (frames - capacity) * 2;
+			frames = capacity;
+		}
+		if (sync->monitorRate != rate || sync->monitorFrames + frames > capacity) {
+			sync->monitorFrames = 0;
+		}
+		sync->monitorRate = rate;
+		memcpy(sync->monitorSamples + sync->monitorFrames * 2, samples, frames * 2 * sizeof(int16_t));
+		sync->monitorFrames += frames;
+	}
+	mCoreSyncUnlockAudio(sync);
+}
+
 void mCoreSyncConsumeAudio(struct mCoreSync* sync) {
 	if (!sync) {
 		return;

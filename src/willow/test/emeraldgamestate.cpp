@@ -78,6 +78,31 @@ struct EmeraldGameStateFixture {
 		CHECK(game.m_normalizedSha1 == pristine); CHECK(game.m_sha1 != pristine);
 		CHECK(bytes[0xC4] == 3 && bytes[0xC6] == 5 && bytes[0xC8] == 1);
 		CHECK(!game.supported()); // A matching header still cannot enable decoding.
+		CHECK(!game.companion(&core, 1)["supported"].get<bool>());
+		static Bytes partyMemory(0x40000);
+		core.listMemoryBlocks = [](const mCore*, const mCoreMemoryBlock** out) -> size_t {
+			static mCoreMemoryBlock blocks[2] { };
+			blocks[0].internalName = "wram";
+			blocks[1].internalName = "iwram";
+			*out = blocks;
+			return 2;
+		};
+		core.getMemoryBlock = [](mCore*, size_t, size_t* size) -> void* {
+			*size = partyMemory.size();
+			return partyMemory.data();
+		};
+		for (const auto& [hash, base] :
+		     std::vector<std::pair<std::string, int>> { { "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc", 0x24284 },
+		                                                { "574fa542ffebb14be69902d1d36f1ec0a4afd71e", 0x24284 },
+		                                                { "f28b6ffc97847e94a6c21a63cacf633ee5c8df1e", 0x4360 },
+		                                                { "3ccbbd45f8553c36463f13b938e833f652b793e4", 0x4360 } }) {
+			game.m_normalizedSha1 = hash;
+			partyMemory[base + 19] = 2;
+			partyMemory[base + 28] = partyMemory[base + 32] = 25;
+			const auto view = game.companion(&core, 1);
+			CHECK(view["party_only"] == true && view["party"]["members"][0]["species_id"] == 25);
+			CHECK(!game.supported());
+		}
 		bytes[0x100] = 1; game.identify(&core);
 		CHECK(game.m_normalizedSha1 != pristine); CHECK(!game.supported());
 	}
@@ -320,6 +345,14 @@ int main(int argc, char** argv) {
 	b.put(0x03005D74,3,1); b.sync(); CHECK(!V(b.game.state()).value("menu").toObject().value("target_available").toBool());
 	b.put(0x020240AC,20,2); b.put(0x020240B0,30,2); b.put(0x020240D4,3); b.put(0x0202409D,8,1); b.sync();
 	auto battler = V(b.game.state()).value("battle").toObject().value("battlers").toArray().first().toObject();
+	b.put(0x02024084, 25, 2);
+	b.put(0x020240CC, 0x12345678);
+	b.put(0x020240D8, 0x1234567F);
+	b.sync();
+	CHECK(b.game.state()["battle"]["battlers"][0]["shiny"] == true);
+	b.put(0x020240D8, 0x12345670);
+	b.sync();
+	CHECK(b.game.state()["battle"]["battlers"][0]["shiny"] == false);
 	CHECK(battler.value("hp") == 20); CHECK(battler.value("confusion_turns") == 3); CHECK(battler.value("stat_changes").toObject().value("attack") == 2);
 	b.put(0x020240AC,31,2); b.sync(); CHECK(!V(b.game.state()).value("battle").toObject().value("battlers").toArray().first().toObject().value("available").toBool());
 	b.put(0x0202406C,5,1); b.sync(); CHECK(!b.game.condition("battle_target_ready"));
@@ -346,6 +379,12 @@ int main(int argc, char** argv) {
 	e.put(0x020201CB,0,1); e.put(0x02021270 + 0x867 / 8,1 << (0x867 % 8),1); e.sync();
 	CHECK(V(e.game.state()).value("story_progress").toObject().value("badge_count") == 1);
 	CHECK(V(e.game.state()).value("story_progress").toObject().value("badges").toArray().first() == "Stone");
+	e.put(0x02028028, 5, 1);
+	e.put(0x0202805C, 7, 1);
+	e.put(0x0202808C, 0xFF, 1); // Ignore bits after National Dex #386.
+	e.sync();
+	CHECK(e.game.state()["pokedex"]["owned"] == 2);
+	CHECK(e.game.state()["pokedex"]["seen"] == 5);
 	// Wrong ROM checksum never enables the decoder, even on the GBA platform.
 	mCore core{};
 	core.platform = [](const mCore*) { return mPLATFORM_GBA; };

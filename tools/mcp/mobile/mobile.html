@@ -8,23 +8,41 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Willow">
   <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="/app.webmanifest">
+  <link rel="icon" href="/willow.svg">
   <title>Willow Mobile</title>
   <link rel="stylesheet" href="/mobile.css">
   <script type="module" src="/mobile.js"></script>
 </head>
 <body data-page="picker">
+  <div id="play-viewport">
   <main>
     <section class="picker" aria-labelledby="picker-title">
       <header>
         <h1 id="picker-title" tabindex="-1">Willow <span>Mobile</span></h1>
         <button class="open-settings" type="button" aria-label="Open settings">Settings</button>
       </header>
+      <div class="play-options">
+        <label for="library-speed">Game speed</label>
+        <label for="library-rotation">Rotation lock</label>
+        <select id="library-speed"></select>
+        <select id="library-rotation">
+          <option value="auto">Auto</option>
+          <option value="landscape">Landscape</option>
+          <option value="portrait">Portrait</option>
+        </select>
+        <button id="adjust-pad" type="button">Joystick</button>
+      </div>
       <p id="picker-status" role="status">Connecting to Willow…</p>
       <button id="continue" class="continue" type="button" hidden>
         <span class="continue-label">Playing on PC</span>
         <span id="continue-title" class="continue-title"></span>
         <span class="continue-action">Continue</span>
       </button>
+      <nav class="shelves" aria-label="Browse games">
+        <button id="home">Home</button><button id="all" aria-pressed="true">Library</button>
+        <button id="stars">Favourites</button><button id="journal">Willow AI</button>
+      </nav>
       <input id="search" type="search" placeholder="Search games or system" aria-label="Search games or system" autocomplete="off" spellcheck="false" enterkeyhint="search" hidden>
       <div class="collection">
         <section id="featured" class="featured" aria-labelledby="featured-title" hidden>
@@ -48,18 +66,25 @@
         </div>
         <div class="header-actions">
           <button class="open-settings" type="button" aria-label="Open settings">Settings</button>
+          <button id="hub">Willow</button>
           <button id="back" type="button">Games</button>
         </div>
       </header>
-      <div class="screen" id="screen">
+      <div class="screen" id="screen" role="button" tabindex="0" aria-label="Hide toolbar" aria-pressed="false">
         <canvas id="frame" role="img" aria-label="Live game screen" width="240" height="160" hidden></canvas>
         <div class="waiting" id="waiting">
           <p id="hint">Starting…</p>
         </div>
       </div>
       <div class="player-controls">
-        <p id="status" role="status"></p>
+        <div><p id="status" role="status"></p><span id="signal"></span></div>
+        <button id="fullscreen" type="button">Fullscreen</button>
         <button id="pause-game" type="button" disabled>Pause</button>
+        <label class="speed-control">
+          <span aria-hidden="true">Speed</span>
+          <strong id="speed-value" aria-hidden="true"></strong>
+          <select id="player-speed" aria-label="Game speed" disabled></select>
+        </label>
         <button id="autoplay" type="button" disabled aria-pressed="false">▶ Auto Play</button>
       </div>
     </section>
@@ -69,10 +94,10 @@
       <button type="button" class="start-key" data-key="8" aria-label="Start">Start</button>
       <button type="button" class="right-shoulder" data-key="256" aria-label="R shoulder">R</button>
       <div class="primary">
-        <div class="directions" role="group" aria-label="Direction pad">
+        <div class="directions" role="group" aria-label="Joystick">
           <button type="button" data-key="64" aria-label="Up">▲</button>
           <button type="button" data-key="32" aria-label="Left">◀</button>
-          <div class="dpad-center" aria-hidden="true"></div>
+          <div class="stick" aria-hidden="true"></div>
           <button type="button" data-key="16" aria-label="Right">▶</button>
           <button type="button" data-key="128" aria-label="Down">▼</button>
         </div>
@@ -88,11 +113,23 @@
       <ul id="deck-games" aria-label="Other games"></ul>
     </details>
   </main>
+  </div>
   <section id="settings-page" class="settings-page" aria-labelledby="settings-title" hidden>
     <header>
       <h1 id="settings-title" tabindex="-1">Settings</h1>
       <button id="settings-done" type="button">Done</button>
     </header>
+    <section>
+      <h2>Controller</h2>
+      <div class="settings-group">
+        <label class="setting">Opacity <input id="opacity" type="range" min="30" max="100" value="100"></label>
+        <label class="setting">Joystick left / right <input id="pad-x" type="range" min="0" max="100" value="0"></label>
+        <label class="setting">Joystick height <input id="pad-y" type="range" min="-20" max="20" value="0"></label>
+        <label class="setting">Button height <input id="face-y" type="range" min="-20" max="20" value="0"></label>
+        <label class="setting">Vibration where supported <input id="buzz" type="checkbox"></label>
+        <p>Connect a standard Bluetooth controller and press a button to use it.</p>
+      </div>
+    </section>
     <section aria-labelledby="appearance-settings">
       <h2 id="appearance-settings">Appearance</h2>
       <div class="settings-group">
@@ -112,7 +149,7 @@
       <div class="settings-group">
         <div class="setting">
           <label for="speed">Game speed</label>
-          <select id="speed" disabled>
+          <select id="speed">
             <option value="0">PC speed</option>
             <option value="1">1×</option>
             <option value="2">2×</option>
@@ -121,7 +158,7 @@
             <option value="-1">Maximum</option>
           </select>
         </div>
-        <p id="speed-note">Open a game to change its speed.</p>
+        <p id="speed-note">Applies when you start or continue a game on this device.</p>
         <p id="settings-status" role="status"></p>
       </div>
     </section>
@@ -191,6 +228,53 @@
       <button type="button" id="unpair-cancel">Cancel</button>
       <button type="button" id="unpair-confirm" class="danger">Unpair</button>
     </div>
+  </dialog>
+  <dialog id="dashboard" aria-labelledby="dash-title">
+    <header><h1 id="dash-title">Willow</h1><button id="dismiss">Done</button></header>
+    <div id="live-tools">
+      <p id="metrics"></p>
+      <div class="shelves"><button id="sound">Enable audio</button><button id="focus-mode">Fullscreen</button></div>
+      <label class="setting">Rotation lock
+        <select id="rotation">
+          <option value="auto">Auto</option>
+          <option value="landscape">Landscape</option>
+          <option value="portrait">Portrait</option>
+        </select>
+      </label>
+      <p>Fullscreen hides browser bars where supported. Tap the game to hide or show Willow’s toolbar.</p>
+      <details id="timeline"><summary>Save timeline</summary>
+        <p>Recovery checkpoints are separate from in-game saves. Save in-game regularly.</p>
+        <button id="checkpoint">Save checkpoint</button>
+        <label class="setting">Resume a switched game from its last switch checkpoint on launch
+          <input id="resume-switch" type="checkbox"></label>
+        <div id="entries"></div>
+      </details>
+      <details id="companion"><summary>Adventure companion</summary>
+        <p id="location"></p><p id="suggestion"></p>
+        <div id="region" aria-label="Hoenn towns and current route"></div><p id="town"></p><div id="tiles"></div><p id="tile-info"></p><div id="party"></div>
+      </details>
+    </div>
+    <p id="console-error" role="alert"></p>
+    <h2>Willow AI</h2>
+    <p id="activity" aria-live="polite"></p>
+    <label class="setting">Mission <select id="goal"><option value="">Story progress</option><option value="gym">Next badge</option><option value="train">Train party</option><option value="explore">Explore nearby</option><option value="catch">Catch a new species</option></select></label>
+    <label class="setting">Play style <select id="style"><option value="">Default</option><option value="careful">Cautious</option><option value="curious">Adventurous</option><option value="fast">Speedrunner</option><option value="thorough">Completionist</option></select></label>
+    <label class="setting">Stop after <select id="minutes"><option value="0">No timer</option><option>5</option><option>15</option><option>30</option><option>60</option><option>120</option></select> minutes</label>
+    <button id="start-goal">Start mission</button>
+    <button id="notify">Enable alerts</button>
+    <h2>Activity on this device</h2>
+    <div id="events"></div>
+  </dialog>
+  <dialog id="fullscreen-help" aria-labelledby="fullscreen-title">
+    <h2 id="fullscreen-title">Browser fullscreen</h2>
+    <div id="fullscreen-instructions">
+      <p>This browser couldn’t switch to fullscreen.</p>
+      <p>On iPhone, open this page in Safari and choose <strong>Share → Add to Home Screen</strong>.
+        Turn on <strong>Open as Web App</strong> if shown, then tap <strong>Add</strong>.</p>
+      <p>Close the Safari tab and launch Willow from your Home Screen to play without Safari’s bars.</p>
+    </div>
+    <p id="fullscreen-installed" hidden>Willow is already running without browser bars.</p>
+    <form method="dialog" class="dialog-actions"><button>Done</button></form>
   </dialog>
 </body>
 </html>

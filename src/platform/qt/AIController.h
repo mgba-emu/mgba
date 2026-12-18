@@ -44,6 +44,11 @@ private:
 	void mobileRequest(QLocalSocket* socket, const QJsonValue& id, const QString& method, const QJsonObject& args);
 	void mobileFrame(const QJsonValue& id, const QJsonObject& args, bool waited);
 	void answerMobileFrame();
+	QJsonObject mobileTimeline(const std::shared_ptr<CoreController>& core, const QString& operation,
+	                           const QString& name, QString& error);
+	QTimer m_backup;
+	Willow::EmeraldGameState m_companion;
+	bool m_companionIdentified = false;
 	void detachMobile();
 	void attach();
 	void release(const QString& reason);

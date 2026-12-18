@@ -101,3 +101,23 @@ test('backpressure drops pending packets and resumes with a fresh keyframe', { t
   assert.equal(resumed.args.after, undefined);
   assert.equal(resumed.args.keyframe, true);
 });
+
+test('PNG pacing caps outstanding frames and rejects old acknowledgements', async t => {
+  let sent = 0;
+  const relay = createMobileFrameRelay({
+    canSend: () => true, send() {}, updateGame() {}, lost: assert.fail,
+    binary() { sent++; },
+  });
+  t.after(relay.detach);
+  relay.attach({ request: async () => ({ frame: sent + 1, png: 'cG5n' }) });
+  relay.selectCodec('png', true, 7);
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  for (let i = 0; i < 50 && sent < 3; i++) await wait(10);
+  assert.equal(sent, 3);
+  relay.received(6);
+  await wait(60);
+  assert.equal(sent, 3);
+  relay.received(7);
+  for (let i = 0; i < 50 && sent < 4; i++) await wait(10);
+  assert.equal(sent, 4);
+});

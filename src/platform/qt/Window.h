@@ -60,6 +60,7 @@ public:
 	virtual ~Window();
 
 	std::shared_ptr<CoreController> controller() { return m_controller; }
+	bool switchLibraryGame(const QString& id);
 	GameLibrary* gameLibrary() const { return m_gameLibrary; }
 
 	void setConfig(ConfigController*);

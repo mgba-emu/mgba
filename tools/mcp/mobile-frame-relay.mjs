@@ -6,13 +6,27 @@ export function createMobileFrameRelay({ canSend, send, binary, updateGame, lost
   let revision = 0;
   let codec = 'png';
   let cursor;
+  let pngRequest;
+  let outstanding = 0;
+  let paused = false;
+
+  // PNG frames are independent. Bound the number on the wire, even when
+  // a forwarding proxy accepts writes faster than the phone can receive.
+  function pace() {
+    clearInterval(timer);
+    if (bridge) timer = setInterval(pull, pngRequest !== undefined && !paused ? 16 : 50);
+  }
   let needsKeyframe;
   let config;
   let frameError;
   let clientChoosesFallback = false;
   let encoderFailed = false;
 
-  function selectCodec(next, choosesFallback = false) {
+  function selectCodec(next, choosesFallback = false, ackRequest) {
+    pngRequest = next === 'png' ? ackRequest : undefined;
+    outstanding = 0;
+    paused = false;
+    pace();
     clientChoosesFallback = choosesFallback;
     encoderFailed = false;
     codec = next;
@@ -24,7 +38,7 @@ export function createMobileFrameRelay({ canSend, send, binary, updateGame, lost
   }
 
   async function pull() {
-    if (!bridge || capturing || encoderFailed || !canSend()) return;
+    if (!bridge || capturing || encoderFailed || outstanding >= 3 || !canSend()) return;
     const client = bridge;
     const requested = codec;
     const requestRevision = revision;
@@ -35,6 +49,10 @@ export function createMobileFrameRelay({ canSend, send, binary, updateGame, lost
       const result = await client.request('mobile_frame', video ?
         { after: cursor, codec: requested, keyframe: needsKeyframe, wait: true } : { after: cursor });
       if (client !== bridge || requestRevision !== revision) return;
+      if (pngRequest !== undefined && paused !== Boolean(result.paused)) {
+        paused = Boolean(result.paused);
+        pace();
+      }
       updateGame(result);
       if (result.frame_error) {
         if (frameError !== result.frame_error) {
@@ -70,6 +88,7 @@ export function createMobileFrameRelay({ canSend, send, binary, updateGame, lost
       } else if (!video && result.png && canSend()) {
         cursor = result.frame;
         frameError = undefined;
+        if (pngRequest !== undefined) outstanding++;
         binary(0, result.png);
       }
     } catch (error) {
@@ -84,7 +103,9 @@ export function createMobileFrameRelay({ canSend, send, binary, updateGame, lost
     attach(client) {
       bridge = client;
       selectCodec(codec, clientChoosesFallback);
-      timer = setInterval(pull, 50);
+    },
+    received(request) {
+      if (request === pngRequest && outstanding) outstanding--;
     },
     detach() {
       bridge = undefined;

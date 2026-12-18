@@ -10,12 +10,13 @@
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QFileInfo>
-#include <QJsonDocument>
 #include <QHBoxLayout>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QMessageBox>
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
@@ -71,6 +72,18 @@ MobilePairing::MobilePairing(QWidget* parent)
 	m_copy = new QPushButton(tr("Copy Link"), m_linkRow);
 	m_copy->setAutoDefault(false);
 	linkLayout->addWidget(m_copy);
+	m_device = new QLabel(this);
+	m_device->setTextFormat(Qt::PlainText);
+	layout->addWidget(m_device);
+	auto* revoke = new QPushButton(tr("Reset access"), m_linkRow);
+	linkLayout->addWidget(revoke);
+	connect(revoke, &QPushButton::clicked, this, [this]() {
+		if (QMessageBox::question(this, tr("Reset mobile access?"),
+		                          tr("Disconnect the controller and require a new QR link on all devices?"),
+		                          QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) {
+			m_process.write("revoke\n");
+		}
+	});
 	layout->addWidget(m_linkRow);
 	connect(m_copy, &QPushButton::clicked, this, &MobilePairing::copyLink);
 	// Clicking the readonly field selects the whole link for a quick paste elsewhere.
@@ -299,6 +312,7 @@ void MobilePairing::clearPairing() {
 	m_qr->hide();
 	m_link->clear();
 	m_linkRow->hide();
+	m_device->clear();
 	if (m_trayCopy) {
 		m_trayCopy->setEnabled(false);
 	}
@@ -328,7 +342,10 @@ void MobilePairing::readUpdates() {
 		const auto update = QJsonDocument::fromJson(m_updates.left(end)).object();
 		m_updates.remove(0, end + 1);
 		const auto type = update.value("type").toString();
-		if (type == "error" || type == "progress") {
+		if (type == "device") {
+			const auto device = update.value("message").toString();
+			m_device->setText(device.isEmpty() ? tr("No controller connected") : device);
+		} else if (type == "error" || type == "progress") {
 			m_reportedError = type == "error";
 			if (m_reportedError) {
 				clearPairing();
@@ -342,9 +359,10 @@ void MobilePairing::readUpdates() {
 				return;
 			}
 			// Willow Mobile is tailnet-only, so the iPhone must be connected to the same Tailscale tailnet.
-			const auto steps = tr("Connect your iPhone to Tailscale, then scan this code with Camera or open the copied "
-			                      "link. The pairing stays valid until you delete pairing.json "
-			                      "(%LOCALAPPDATA%\\mgba-willow\\mobile on Windows, ~/.local/share/mgba-willow/mobile on Linux).");
+			const auto steps = update.value("requireToken").toBool() ?
+			    tr("Access reset. Scan the new QR code or use the new link on your tailnet.") :
+			    tr("Devices on your tailnet can connect directly. Reset access to require a new QR link.");
+			m_device->setText(tr("No controller connected"));
 			const auto origin = update.value("origin").toString();
 			const auto link = update.value("link").toString();
 			m_retryDelay = 0;

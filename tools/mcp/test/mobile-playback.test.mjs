@@ -102,7 +102,10 @@ test('HEVC falls back to H.264 and then PNG until a picture paints', { timeout: 
   accept();
   playback.receive(png);
   await Promise.resolve();
-  assert.deepEqual(messages.map(message => message.codec), ['hevc', 'h264', 'png']);
+  const selections = messages.filter(message => message.type === 'video');
+  assert.deepEqual(selections.map(message => message.codec), ['hevc', 'h264', 'png']);
+  assert.equal(selections.at(-1).ack, true);
+  assert.deepEqual(messages.at(-1), { type: 'png-received', request: selections.at(-1).request });
   assert.deepEqual(configs.map(config => config.codec), [hevc.format, h264.format]);
   assert.deepEqual(pictures, [[image, 240, 160]]);
   assert.equal(playback.describe().label, 'PNG');

@@ -104,7 +104,7 @@ bool readMemory(mCore* core, const Json& args, Json* result, std::string* error)
 // save_checkpoint and load_checkpoint, stored per ROM CRC32 under
 // <dataDirectory>/checkpoints. The caller holds the core paused.
 bool isCheckpointName(const std::string& name);
-bool checkpoint(mCore* core, const std::string& method, const Json& args, std::string* error);
+bool checkpoint(mCore* core, const std::string& method, const Json& args, std::string* error, bool timeline = false);
 
 // Spots an agent walking into the same wall: the player's tile did not move
 // during a direction action, from the same start, several times in a row.

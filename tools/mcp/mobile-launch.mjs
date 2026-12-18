@@ -2,6 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import https from 'node:https';
 import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { createInterface } from 'node:readline';
 import { randomBytes } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -139,18 +140,22 @@ async function chooseRoute(status) {
 
 // The token is permanent: it lives in pairing.json, so a restarted PC and an already-paired phone
 // keep working. Delete that file to revoke every paired phone; the next launch makes a new token.
-async function pairingToken() {
+async function pairingToken(rotate = false) {
   const file = path.join(stateDirectory, 'pairing.json');
-  try {
-    const { token } = JSON.parse(await readFile(file, 'utf8'));
-    if (typeof token === 'string' && /^[\w-]{32}$/.test(token)) return token;
-  } catch {}
+  if (!rotate) {
+    try {
+      const { token, requireToken } = JSON.parse(await readFile(file, 'utf8'));
+      if (typeof token === 'string' && /^[\w-]{32}$/.test(token)) return { token, requireToken: requireToken === true };
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
   const token = randomBytes(24).toString('base64url');
   await mkdir(stateDirectory, { recursive: true, mode: 0o700 });
   const temporary = `${file}.${process.pid}.tmp`;
-  await writeFile(temporary, JSON.stringify({ token }) + '\n', { mode: 0o600 });
+  await writeFile(temporary, JSON.stringify({ token, requireToken: rotate }) + '\n', { mode: 0o600 });
   await rename(temporary, file);
-  return token;
+  return { token, requireToken: rotate };
 }
 
 async function startForward(localPort, { access, host }) {
@@ -243,17 +248,33 @@ try {
       import('qrcode'), import('./mobile-server.mjs'),
     ]);
     const { origin } = route;
-    const token = await pairingToken();
+    const { token, requireToken } = await pairingToken();
     const link = `${origin}/#pair=${token}`;
     const qr = await QRCode.toBuffer(link, { scale: 6, margin: 4, errorCorrectionLevel: 'M' });
-    mobile = await createMobileServer({ origin, token, pid });
+    mobile = await createMobileServer({ origin, token, pid, requireToken,
+      onDevice: message => report('device', { message }) });
     await startForward(await listen(mobile.server), route);
     // Tests set WILLOW_MOBILE_SKIP_CERT_WARM: the fake Tailscale CLI cannot terminate HTTPS.
     if (route.access !== 'http' && !stopping && process.env.WILLOW_MOBILE_SKIP_CERT_WARM !== '1') {
       await warmCertificate(route);
     }
     if (!stopping) {
-      report('ready', { origin, link, access: route.access, qr: qr.toString('base64') });
+      report('ready', { origin, link, access: route.access, requireToken, qr: qr.toString('base64') });
+      let rotating = false;
+      createInterface({ input: process.stdin }).on('line', async command => {
+        if (command !== 'revoke' || rotating || stopping) return;
+        rotating = true;
+        try {
+          const next = await pairingToken(true);
+          mobile.revoke(next.token);
+          const link = `${origin}/#pair=${next.token}`;
+          const image = await QRCode.toBuffer(link, { scale: 6, margin: 4, errorCorrectionLevel: 'M' });
+          report('ready', { origin, link, requireToken: true, qr: image.toString('base64') });
+        } catch (error) {
+          report('error', { message: 'Pairing reset failed. ' + error.message });
+          stop();
+        } finally { rotating = false; }
+      });
       monitor = setInterval(() => { if (!emulatorRunning()) stop(); }, 2000);
     }
   }

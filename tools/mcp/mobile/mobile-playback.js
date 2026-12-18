@@ -2,7 +2,11 @@ const labels = { hevc: 'HEVC', h264: 'H.264', png: 'PNG' };
 const firstFrameTimeout = 5000;
 
 async function decodePng(bytes) {
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  const blob = new Blob([bytes], { type: 'image/png' });
+  if (globalThis.createImageBitmap) {
+    try { return await createImageBitmap(blob); } catch {} // Older WebKit may only decode via Image.
+  }
+  const url = URL.createObjectURL(blob);
   try {
     const image = new Image();
     image.src = url;
@@ -65,7 +69,7 @@ export function createMobilePlayback({ send, paint, update, loadPng = decodePng,
     const request = ++revision;
     stream = { codec, reason, request, painted: false, error: '' };
     watchFirstFrame(stream);
-    send({ type: 'video', codec, request });
+    send({ type: 'video', codec, request, ack: codec === 'png' });
     update();
   }
 
@@ -137,7 +141,7 @@ export function createMobilePlayback({ send, paint, update, loadPng = decodePng,
       });
       state.decoder = decoder;
       decoder.ondequeue = () => {
-        if (state.decoder !== decoder || !state.recovering || decoder.decodeQueueSize > 4) return;
+        if (state.decoder !== decoder || !state.recovering || decoder.decodeQueueSize > 2) return;
         state.recovering = false;
         send({ type: 'keyframe' });
       };
@@ -152,7 +156,7 @@ export function createMobilePlayback({ send, paint, update, loadPng = decodePng,
   function decodeChunk(state, bytes, key) {
     const decoder = state.decoder;
     if (!decoder || decoder.state !== 'configured' || state.recovering || (state.needsKey && !key)) return;
-    if (decoder.decodeQueueSize > 4) {
+    if (decoder.decodeQueueSize > 2) {
       state.needsKey = true;
       state.recovering = true;
       return;
@@ -173,7 +177,11 @@ export function createMobilePlayback({ send, paint, update, loadPng = decodePng,
     state.pngBusy = true;
     try {
       const image = await loadPng(bytes);
-      if (stream === state) paintPicture(state, image, image.naturalWidth, image.naturalHeight);
+      try {
+        if (stream === state) paintPicture(state, image, image.naturalWidth ?? image.width, image.naturalHeight ?? image.height);
+      } finally {
+        image.close?.();
+      }
     } catch {
       if (stream === state) setError(state, 'The PNG picture could not be displayed.');
     } finally {
@@ -211,8 +219,10 @@ export function createMobilePlayback({ send, paint, update, loadPng = decodePng,
       // The relay acknowledges selection in order on the same WebSocket as the frames.
       if (!stream?.accepting) return;
       const bytes = new Uint8Array(data);
-      if (bytes[0] === 0 && stream.codec === 'png') showPng(stream, bytes.subarray(1));
-      else if (stream.codec !== 'png' && (bytes[0] === 1 || bytes[0] === 2)) decodeChunk(stream, bytes.subarray(1), bytes[0] === 2);
+      if (bytes[0] === 0 && stream.codec === 'png') {
+        send({ type: 'png-received', request: stream.request });
+        showPng(stream, bytes.subarray(1));
+      } else if (stream.codec !== 'png' && (bytes[0] === 1 || bytes[0] === 2)) decodeChunk(stream, bytes.subarray(1), bytes[0] === 2);
     },
   };
 }

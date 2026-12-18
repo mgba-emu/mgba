@@ -25,6 +25,12 @@ struct mCoreSync {
 	size_t audioHighWater;
 
 	float fpsTarget;
+
+	// Stereo monitor protected by audioBufferMutex.
+	bool monitorAudio;
+	unsigned monitorRate;
+	size_t monitorFrames;
+	int16_t monitorSamples[8192];
 };
 
 struct mCoreOptions;
@@ -40,6 +46,7 @@ struct mAudioBuffer;
 bool mCoreSyncProduceAudio(struct mCoreSync* sync, const struct mAudioBuffer*);
 void mCoreSyncLockAudio(struct mCoreSync* sync);
 void mCoreSyncUnlockAudio(struct mCoreSync* sync);
+void mCoreSyncMonitorAudio(struct mCoreSync* sync, const int16_t* samples, size_t frames, unsigned rate);
 void mCoreSyncConsumeAudio(struct mCoreSync* sync);
 
 CXX_GUARD_END

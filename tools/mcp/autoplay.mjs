@@ -22,9 +22,14 @@ export const profiles = {
   'pi-luna': { harness: 'pi', model: 'willow-codex/gpt-6-luna', effort: 'xhigh', label: 'Pi · GPT-6 Luna · extra high' },
 };
 
-const repository = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const repository = process.env.WILLOW_PLAY_DIRECTORY || path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const serverScript = fileURLToPath(new URL('./server.mjs', import.meta.url));
 const piExtension = fileURLToPath(new URL('./pi-extension.mjs', import.meta.url));
+
+function objective() {
+  const goal = process.env.WILLOW_MISSION?.trim();
+  return goal ? `Pursue this in-game goal only: ${JSON.stringify(goal)}. Verify completion from live state, then end with AUTOPLAY: complete followed by a short summary. Stop if blocked. ` : '';
+}
 
 export function autoPlayPrompt(sessionId) {
   return `You are Willow Auto Play. Play the game open in mGBA Willow by yourself. Nobody reads or answers this chat, so never ask questions or wait for a reply.
@@ -32,15 +37,15 @@ export function autoPlayPrompt(sessionId) {
 - Begin by calling the mgba-willow connect tool with session_id "${sessionId}". The MCP server is already scoped to that window. If you cannot connect, report AUTOPLAY: blocked with the connection error.
 - Each turn starts with a fresh MCP connection, so connect again before acting.
 - Follow AGENTS.md and doc/willow-control.md for control, verification, in-game saves and progress notes. For Pokémon Emerald, read CURRENT_HANDOFF.md first.
-- Make steady story progress toward the current objective. Keep going through battles, dialogue and travel for a long stretch (roughly 30 to 60 tool calls) before ending the turn.
+- ${objective() || 'Make steady story progress toward the current objective.'} After repeated blocked movement, inspect the local map and replan. If three different approaches fail, stop as blocked. Keep going through battles, dialogue and travel for a long stretch (roughly 30 to 60 tool calls) before ending the turn.
 - Only edit the progress notes those documents name: ${noteFiles.join(', ')}. Don't change code, builds, settings or other files, and don't run unrelated commands.
 - Don't load checkpoints, reset the game or change AI speed unless the documents call for it to recover from a mistake.
 - Before ending a turn, update CURRENT_HANDOFF.md if you made progress, then disconnect.
-- End every turn with exactly one final line: "AUTOPLAY: continue" to keep playing, "AUTOPLAY: paused" if the game is paused, or "AUTOPLAY: blocked <reason>" if you can't continue without the player.`;
+- Include a short progress summary before the final line. Unless the mission is complete, end every turn with exactly one final line: "AUTOPLAY: continue" to keep playing, "AUTOPLAY: paused" if the game is paused, or "AUTOPLAY: blocked <reason>" if you can't continue without the player.`;
 }
 
 export function continuePrompt(sessionId) {
-  return `Continue Willow Auto Play from the live game state with the same rules. Connect to session_id "${sessionId}" again before acting, and end with the AUTOPLAY status line.`;
+  return `${objective()}Continue Willow Auto Play from the live game state with the same rules. Connect to session_id "${sessionId}" again before acting, and end with the AUTOPLAY status line.`;
 }
 
 export function codexArguments({ profile, sessionId, thread, directory = sessionDirectory }) {
@@ -51,6 +56,7 @@ export function codexArguments({ profile, sessionId, thread, directory = session
     'required=true',
   ].join(',');
   const settings = [
+    ...(process.env.WILLOW_PLAY_DIRECTORY ? ['--skip-git-repo-check'] : []),
     '-m', profile.model,
     '--ignore-user-config',
     '-c', `mcp_servers.mgba-willow={${mcpConfig}}`,
@@ -137,7 +143,7 @@ export function readPiEvent(event, result) {
 }
 
 export function turnStatus(text) {
-  const match = /^AUTOPLAY:\s*(continue|paused|blocked)\b[ \t:—-]*(.*)$/im.exec(text ?? '');
+  const match = /^AUTOPLAY:\s*(continue|paused|blocked|complete)\b[ \t:—-]*(.*)$/im.exec(text ?? '');
   return match ? { status: match[1].toLowerCase(), reason: match[2].trim() } : { status: 'continue', reason: '' };
 }
 
@@ -322,6 +328,9 @@ export async function runAutoPlay({
     failures = 0;
     harness.finished(turn);
     const { status, reason } = turnStatus(turn.message);
+    const summary = turn.message?.split(/^AUTOPLAY:/im)[0].trim().slice(-350);
+    if (summary) report('activity', { message: summary });
+    if (status === 'complete') return report('complete', { message: reason || summary || 'Mission complete.' });
     if (status === 'blocked') return report('error', { message: `Auto Play needs you: ${reason || `${name} could not continue.`}` });
     // Guard usage: stop if the agent keeps ending turns without touching the game.
     idle = turn.tools === 0 && status !== 'paused' ? idle + 1 : 0;
@@ -346,6 +355,13 @@ async function main() {
   if (!/^[0-9a-f-]{36}$/.test(sessionId ?? '') || (!program && profile.harness !== 'local')) {
     report('error', { message: 'Start Auto Play from the AI menu in mGBA Willow.' });
     process.exit(1);
+  }
+  const minutes = Number(process.env.WILLOW_MINUTES);
+  if (Number.isInteger(minutes) && minutes > 0 && minutes <= 240) {
+    setTimeout(() => {
+      report('complete', { message: 'Mission timer ended. Check progress before continuing.' });
+      stop();
+    }, minutes * 60000).unref();
   }
   try {
     await runAutoPlay({ program, profile, sessionId, report, signal: controller.signal });

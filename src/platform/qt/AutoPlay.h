@@ -30,7 +30,7 @@ public:
 	AutoPlay(Window* window, ActionMapper* actions, const QString& sessionId);
 	~AutoPlay() override;
 
-	void start(const QString& model = {});
+	void start(const QString& model = { }, const QString& mission = { }, int minutes = 0);
 	void stop();
 	QJsonObject status() const;
 	QJsonArray models() const;
@@ -49,6 +49,9 @@ private:
 	QProcess m_process;
 	QByteArray m_updates;
 	QString m_message;
+	QString m_mission;
+	QString m_activity;
+	QString m_model;
 	std::shared_ptr<Action> m_action;
 	QToolButton* m_button;
 	bool m_stopping = false;

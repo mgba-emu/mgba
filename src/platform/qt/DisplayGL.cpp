@@ -192,6 +192,9 @@ DisplayGL::DisplayGL(const QSurfaceFormat& format, QWidget* parent)
 	: Display(parent)
 {
 	setAttribute(Qt::WA_NativeWindow);
+	// A tray-only launch has never shown the top-level widget. Create its
+	// native handle and the display surface without showing the library.
+	winId();
 	window()->windowHandle()->setFormat(format);
 	windowHandle()->setSurfaceType(QSurface::OpenGLSurface);
 	windowHandle()->destroy();

@@ -82,6 +82,7 @@ qint64 AudioDevice::readData(char* data, qint64 maxSize) {
 		std::numeric_limits<int>::max()
 	});
 	mAudioBufferRead(&m_buffer, reinterpret_cast<int16_t*>(data), available);
+	mCoreSyncMonitorAudio(&m_context->impl->sync, reinterpret_cast<int16_t*>(data), available, m_format.sampleRate());
 	m_updateTimer.start();
 	return available * sizeof(mStereoSample);
 }

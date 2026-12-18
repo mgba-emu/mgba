@@ -9,6 +9,28 @@ This Willow checkout includes a local MCP for playing a visible game from a
 Codex chat using Luna models. See [Play mGBA with Luna](tools/mcp/README.md) for
 setup, frame-counted controls, memory reads, checkpoints, and manual takeover.
 
+### Willow quick start
+
+During play, tap **Willow** on your phone for audio, checkpoints, the adventure
+companion and timed AI missions. On the PC use **AI → Start mission** for a
+custom objective. See [Willow Mobile](doc/willow-mobile.md) for controls and
+access reset.
+
+Source launchers on Linux and Windows support optional updates. Set
+`WILLOW_AUTO_UPDATE=1` only for an origin you trust. Normal foreground launches
+try a fast-forward of the matching tracked branch under the launcher lock.
+Local changes, diverged history and offline operation leave the checkout alone.
+Background sign-in launches skip updates.
+
+To package a Linux Qt build, run `tools/package-willow-linux.sh` with Node,
+npm and patchelf installed. Extract the archive from the build directory and
+run `willow/install.sh` for a per-user menu entry, or run `willow/Willow`
+directly. Use the same distribution and architecture with matching Qt, SDL,
+FFmpeg and other runtime libraries. The package includes the local mGBA library
+and Node dependencies. It needs Node 20+ for mobile and AI. Adventure notes
+live under the user data directory in `mgba-willow/adventure`. Install a newer
+bundle to update a packaged copy.
+
 The Qt frontend opens to Willow’s **Game library**. Choose **Library** for covers,
 **Deck** for a wider player with side controls, or **Shelf** for a compact list
 with a game preview. Willow remembers the layout. Click
@@ -32,8 +54,7 @@ Launching with a ROM argument still opens that game directly.
 
 **Launch mGBA.cmd** (Windows) or the **mGBA Willow** desktop icon (Linux) builds and opens this checkout's MCP-enabled emulator.
 Open a game, then connect from Codex to play through the MCP tools. To let Codex
-play by itself, click **Auto Play** in the status bar (GPT-6.1 Terra on medium by
-default, or GPT-6 Luna on extra high from **AI → Auto Play Model** or
+play by itself, click **Auto Play** in the status bar (local Ollama by default, or select a Codex or Pi model from **AI → Auto Play Model** or
 **Settings → Willow → Auto Play**). The **Pi ·** models run the same models in
 the Pi agent harness. See [Auto Play](tools/mcp/README.md#auto-play).
 

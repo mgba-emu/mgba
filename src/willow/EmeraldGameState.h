@@ -45,6 +45,8 @@ public:
 	bool ready() const;
 	uint64_t frame() const { return m_frame; }
 	Json state(bool details = true) const;
+	// Read-only party adapters must never enable Emerald movement or memory tools.
+	Json companion(mCore* core, uint64_t frame);
 	Json localMap(int radius) const;
 	Point position() const;
 	int mapId() const;
@@ -70,7 +72,7 @@ private:
 	int behavior(int metatile) const;
 	bool occupied(Point point) const;
 	Json tileState(Point point) const;
-	Json party() const;
+	Json party(uint32_t base, int count) const;
 	Json inventory() const;
 	Json battle() const;
 	Json menu() const;

@@ -157,6 +157,9 @@ try {
     }
     Start-Transcript -LiteralPath $logPath -Force | Out-Null
     $transcribing = $true
+    if ($env:WILLOW_AUTO_UPDATE -eq '1' -and -not $Background -and (Get-Command node -ErrorAction SilentlyContinue)) {
+        & node (Join-Path $PSScriptRoot 'update-willow.mjs')
+    }
     # Always use the managed build from this checkout; unrelated binaries may
     # lack the AI bridge even when they are named mGBA.exe.
     $appPath = $null

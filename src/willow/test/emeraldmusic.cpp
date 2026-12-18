@@ -88,6 +88,17 @@ static std::string render(mCore* core, double speed) {
 }
 
 int main(int argc, char** argv) {
+	mCoreSync monitor { };
+	MutexInit(&monitor.audioBufferMutex);
+	std::vector<int16_t> pcm(8200, 4);
+	mCoreSyncMonitorAudio(&monitor, pcm.data(), 4100, 48000);
+	CHECK(monitor.monitorFrames == 0);
+	monitor.monitorAudio = true;
+	mCoreSyncMonitorAudio(&monitor, pcm.data(), 4100, 48000);
+	CHECK(monitor.monitorFrames == 4096 && monitor.monitorSamples[8191] == 4);
+	mCoreSyncMonitorAudio(&monitor, pcm.data(), 20, 44100);
+	CHECK(monitor.monitorFrames == 20 && monitor.monitorRate == 44100);
+	MutexDeinit(&monitor.audioBufferMutex);
 	mLogger logger{};
 	mLogFilter filter;
 	mLogFilterInit(&filter);

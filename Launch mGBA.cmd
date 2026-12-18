@@ -23,6 +23,7 @@ echo Choose your ROM folder once; Willow remembers it for future launches.
 echo The library scans subfolders and loads ZIP/7z games without manual extraction.
 echo Recognized games show their own title splash on the cartridge; artwork is cached after download.
 echo Select a game and click Play game, or double-click its cover or row.
+echo You can launch a game from your phone while the PC library stays hidden. Choose game speed, rotation lock and joystick position in the library. Tap Fullscreen for browser fullscreen or iPhone Home Screen instructions.
 echo Save in-game before selecting Games to return to the library.
 echo The windowed player uses Willow Mobile controls. Press Alt+Enter for the fullscreen display.
 echo Multi-agent MCP support remains available during gameplay.
@@ -37,9 +38,9 @@ echo To pair an iPhone, connect it to Tailscale and click Pair iPhone on the PC.
 echo Scan the QR code, or click Copy Link below the code and open the link on your phone.
 echo Tap Auto Play on the phone to let a local Ollama model play (default), or Stop Auto Play to stop.
 echo Local Auto Play needs Ollama (ollama pull qwen3-vl:8b-instruct). Codex/Pi models still need their CLIs and sign-in.
-echo Tap Settings on the phone to choose a layout or adjust game speed, Auto Play, video and buttons.
+echo Tap Speed beside Pause to change speed while playing. Settings adjusts layout, Auto Play, video and buttons.
 echo Settings on the PC is one page: Willow options first, then the emulator; use the sidebar or Ctrl+F to find a setting.
-echo Willow checks the PC connection to Tailscale before showing the QR code. Phone access stays inside your Tailscale tailnet, and the pairing is kept until you delete pairing.json.
+echo Willow checks the PC connection to Tailscale before showing the QR code. Phone access stays inside your Tailscale tailnet, and Reset access requires a new pairing link.
 echo Auto video tries NVIDIA NVENC HEVC when the browser supports it, with H.264 and PNG fallbacks.
 echo If the phone cannot get a picture, check Settings / Video on the phone for the stream status.
 echo GBA games render on the GPU with OpenGL; Willow uses the software renderer while an AI agent has control.

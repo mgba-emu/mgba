@@ -2,7 +2,10 @@
 
 Use the iPhone as a touch controller and game screen for mGBA running on Windows or Linux.
 The phone connects through Tailscale. The game and its saves stay on the PC.
-Audio plays on the PC.
+Audio plays on the PC. Tap **Willow → Enable audio** in the player to hear a
+stereo copy on your phone. This requires a working Qt or SDL audio output on
+the PC. Tap **Mute audio** to stop the copy. Use the browser’s Add to Home
+Screen command to launch Willow in standalone mode where supported.
 
 ## Pair an iPhone
 
@@ -52,12 +55,68 @@ Audio plays on the PC.
    player. In **Shelf**, tap a title to preview it, then tap **Play game**.
 
 If a game is already running on the PC, it appears at the top under **Playing
-on PC**. Tap **Continue** to control it. The phone never closes a running game,
-because it may have unsaved progress. To switch games, save on the PC and
-return to the game library there first. Deck’s **On the shelf** list lets you
-browse other games while you play.
+on PC**. Tap **Continue** to control it. To change games, save in-game, stop Auto Play, disconnect AI controllers and
+choose another title from Games or Deck’s shelf. Confirm the switch. Willow
+checks the current session and creates a recovery checkpoint before closing
+the game. Multiplayer sessions cannot be switched remotely.
 
-Tap **Pause** or **Resume** to control the running game. Tap **Auto Play** to let Codex play. It uses the model chosen in
+**Home** lists the last 12 games opened on this browser. Use the stars on
+library cards to build **Favourites**. While playing, tap **Willow** for
+round-trip latency, displayed FPS, audio, fullscreen, checkpoints and missions.
+Rotate the phone sideways for a larger game screen with controls on either
+side. All three layouts use the same landscape player. Use Games to browse
+the shelf while horizontal. **Rotation lock** on the library screen or in Willow remembers Auto,
+Landscape or Portrait on this device. The lock rotates the player and maps
+touches to the game axes even when the browser stays upright. The menus
+follow the browser.
+
+Tap **Fullscreen** next to Pause to put the whole page, including the controller,
+in browser fullscreen. Tap **Exit** to leave. Tapping the game separately toggles
+Willow’s toolbar. If Safari blocks fullscreen on iPhone, use **Share → Add to Home
+Screen**, enable **Open as Web App** if shown and tap **Add**. Close the Safari
+tab and launch Willow from the new icon. Drag the joystick at the left edge to move in eight directions.
+Lift your thumb or return to the centre to stop. You can hold action buttons at the same time.
+The portrait readout shows network round-trip time and displayed FPS.
+The same readings are available under Willow in either orientation. **Settings → Controller** adjusts button
+opacity, joystick reach (left/right and height), button height and vibration. Standard Bluetooth gamepads use
+the browser Gamepad API where available.
+
+### Save timeline
+
+Willow keeps 12 rolling five-minute checkpoints per ROM while a phone is
+attached and the game is running. Manual, switch and pre-restore backups
+are kept separately from this limit. The timeline shows the newest 40.
+Tap a thumbnail to restore it. Willow first backs up the current game.
+Restore uses the desktop screenshot and clock flags and does not request
+a permanent overwrite of battery save data. Keep saving in-game.
+
+Optional switch resume applies only to games launched from the phone whose
+latest timeline entry is a switch checkpoint. It cannot tell whether you
+made newer progress outside the timeline. Leave it off if you also play on
+another device. Desktop **Periodically autosave state** and **Load last
+state** use the emulator’s independent automatic state slot.
+
+### Missions and companion
+
+Choose **AI → Start mission** on desktop to type a game objective. On mobile,
+choose a preset mission, style and optional timer. The timer includes pauses.
+The agent reports completion from its observations. A timeout stops the
+runner and does not guarantee an in-game save. **Take control** stops Auto Play.
+The last 50 activity entries and occasional screenshots stay in browser storage.
+Alerts require notification support and an active page. Closing the page ends
+monitoring even if the PC continues playing.
+
+Open **Adventure companion** for the Emerald regional markers, local terrain,
+party, badge suggestions and Pokédex counts. With the section expanded Willow
+samples every two seconds while visible, including after dismissing the panel.
+Brief encounters can be missed. The original English revision 0 releases of
+FireRed, LeafGreen, Ruby and Sapphire support read-only party data only.
+The [party layout](https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_data_structure_%28Generation_III%29),
+[Emerald save fields](https://github.com/pret/pokeemerald/blob/master/include/global.h)
+and [battle fields](https://github.com/pret/pokeemerald/blob/master/include/pokemon.h)
+document the underlying game structures.
+
+Tap **Pause** or **Resume** to control the running game. Tap **Auto Play** to start the selected model. It uses the model chosen in
 **Settings → Auto Play → Model** on the phone. **PC default** (the starting
 choice) follows the PC's **AI → Auto Play Model** setting. Tap **Stop Auto Play**
 on the phone or PC to stop it. Auto Play waits
@@ -84,8 +143,11 @@ while Settings is open.
 - **Appearance → Layout** switches between **Library** covers, **Deck** with
   side controls on wide screens, and the compact **Shelf** with a game preview.
   Deck opens the player when the page first connects to a PC with a game running.
-- **Game → Game speed** chooses **1×**, **2×**, **4×**, **8×**, or **Maximum** for
-  manual play and Auto Play. It works once a game is open. **PC speed** follows
+- Tap **Speed** beside **Pause** to change speed while playing. Tap the game
+  to reveal the toolbar if hidden. The same options appear in the library and
+  **Settings → Game**. Choose **PC speed**, **1×**, **2×**,
+  **4×**, **8×**, or **Maximum** for manual play and Auto Play. The phone remembers
+  the selection and applies it when you start or continue a game. **PC speed** follows
   Willow’s desktop settings. Desktop fast-forward controls take priority when
   active. Willow returns to **PC speed** when the phone disconnects or returns
   to **Games**.
@@ -100,7 +162,7 @@ while Settings is open.
 - **Controls → Keep screen awake** stops the phone from dimming while a game
   is open, for example while you watch Auto Play. It needs iOS 16.4 or newer.
 - **Connection** shows the PC the phone is connected to. **Unpair this phone**
-  forgets the pairing link. To play again, scan the QR code on the PC.
+  forgets the stored link. Direct access can still work until the PC resets access.
 
 The phone remembers the layout, Auto Play model, video, screen, button and
 screen-awake choices.
@@ -117,7 +179,9 @@ Frames are doubled with sharp pixel edges before encoding, so a GBA game
 typically streams at 480×320.
 
 You can also select **H.264** or **PNG** directly. Willow uses PNG stills at up
-to 20 frames per second when the browser or PC cannot use video. To force a
+to about 60 frames per second when the browser or PC cannot use video.
+The relay limits unacknowledged images to three so slower connections skip
+frames instead of building up a queue. To force a
 PC encoder for testing, set `WILLOW_MOBILE_ENCODER` before launching Willow,
 for example `WILLOW_MOBILE_ENCODER=libx264`.
 
@@ -149,9 +213,12 @@ for the Willow port, pairing stops until you run `tailscale funnel <port> off`.
 The pairing stays valid after Willow or the PC restarts, so the iPhone does not
 need a new QR code each time. Willow stores the pairing token in `pairing.json`
 in its data folder (`%LOCALAPPDATA%\mgba-willow\mobile` on Windows,
-`~/.local/share/mgba-willow/mobile` on Linux). To revoke every paired iPhone, quit
-Willow and delete that file. The next **Pair iPhone** creates a new QR code, and
-old links stop working.
+`~/.local/share/mgba-willow/mobile` on Linux). By default, devices that reach Willow through
+the local Tailscale forward may connect without a QR link. To disconnect the
+current controller and invalidate all old links, choose **Pair iPhone → Reset
+access**. This also disables direct access without a token. Keep the pairing
+file to preserve this restriction across restarts. Removing it restores the
+default direct access mode.
 
 The token is 192 random bits and lives in the URL fragment, which browsers never
 send to the server. Only one phone can control a game at a time. Connections

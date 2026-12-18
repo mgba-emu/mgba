@@ -62,6 +62,11 @@ test('a paired mobile controller streams frames and controls input, speed and Lu
             result = { frame: 1, paused: game.paused, autoplay };
             if (request.args.after !== 1) result.png = fixtureFrame.toString('base64');
             break;
+          case 'mobile_timeline':
+            assert.deepEqual(request.args, { operation: 'list' });
+            result = { entries: [{ name: '1730000000000-auto' }] };
+            break;
+          case 'mobile_companion': result = { supported: true }; break;
           case 'mobile_autoplay':
             assert.ok(attached);
             autoplayCalls.push(request.args);
@@ -114,6 +119,13 @@ test('a paired mobile controller streams frames and controls input, speed and Lu
   };
   const page = await get('/');
   assert.equal(page.status, 200);
+  assert.equal((await get('/play')).body, page.body);
+  assert.match(page.body, /id="library-rotation"/);
+  assert.match(page.body, /id="pause-game"[^]*<select id="player-speed" aria-label="Game speed" disabled>[^]*id="autoplay"/);
+  assert.match(page.body, /<section class="picker"[^]*<select id="library-speed">/);
+  assert.match(page.body, /role="group" aria-label="Joystick"/);
+  assert.match(page.body, /class="stick" aria-hidden="true"/);
+  assert.match(page.body, /id="fullscreen" type="button">Fullscreen/);
   assert.match(page.csp, /connect-src ws:\/\/100\.94\.12\.10:9444/);
   assert.match(page.body, /<script type="module" src="\/mobile\.js"><\/script>/);
   assert.match((await get('/mobile-playback.js')).body, /export function createMobilePlayback/);
@@ -149,7 +161,12 @@ test('a paired mobile controller streams frames and controls input, speed and Lu
   direct.send(JSON.stringify({ type: 'pair', token: '' }));
   const directPacket = await new Promise(resolve => direct.once('message', data => resolve(JSON.parse(data))));
   assert.equal(directPacket.type, 'paired');
-  direct.close();
+  mobile.revoke(token);
+  assert.equal((await once(direct, 'close'))[0], 4001);
+  const revoked = new WebSocket(`ws://${endpoint}/control`, { ...options, origin });
+  await once(revoked, 'open');
+  revoked.send(JSON.stringify({ type: 'pair', token: '' }));
+  assert.equal((await once(revoked, 'close'))[0], 4001);
 
   const crossOrigin = new WebSocket(`ws://${endpoint}/control`, { ...options, origin: 'https://example.com' });
   await assert.rejects(once(crossOrigin, 'open'));
@@ -185,6 +202,13 @@ test('a paired mobile controller streams frames and controls input, speed and Lu
   if (!packets[1]) await once(ws, 'message');
   // PNG frames carry a leading 0 type byte.
   assert.deepEqual(packets[1], Buffer.concat([Buffer.from([0]), fixtureFrame]));
+  send({ type: 'timeline', operation: 'restore', name: '../invalid' });
+  send({ type: 'timeline', operation: 'list' });
+  assert.deepEqual((await read('timeline')).result.entries, [{ name: '1730000000000-auto' }]);
+  send({ type: 'companion' });
+  assert.equal((await read('companion')).result.supported, true);
+  send({ type: 'ping' });
+  await read('pong');
   const keys = new Promise(resolve => { observeKeys = resolve; });
   send({ type: 'keys', keys: 65 });
   assert.equal(await keys, 65);

@@ -12,7 +12,8 @@ const fixture = new URL('../../../cinema/gba/obj/2d-wrap/test.gba', import.meta.
 const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 // Example: WILLOW_TEST_QT="$PWD/build-auto-linux/qt/mgba-qt" xvfb-run -a node --test tools/mcp/test/mobile-capture.test.mjs
-for (const [name, renderer, scale, width, height] of [
+for (const [name, renderer, scale, width, height, background] of [
+  ['serve-only library launch', 'opengl', undefined, 240, 160, true],
   ['software', 'software', undefined, 240, 160],
   ['software with a stored 2× scale', 'software', 2, 240, 160],
   ['default OpenGL scale', 'opengl', undefined, 240, 160],
@@ -41,9 +42,10 @@ for (const [name, renderer, scale, width, height] of [
     };
     if (scale !== undefined) overrides.videoScale = scale;
     const args = Object.entries(overrides).flatMap(([key, value]) => ['-C', `${key}=${value}`]);
-    const app = spawn(path.resolve(executable), [...args, rom], {
+    const app = spawn(path.resolve(executable), background ? args : [...args, rom], {
       env: {
         ...process.env,
+        WILLOW_SERVE_ONLY: background ? '1' : undefined,
         LOCALAPPDATA: root,
         XDG_CONFIG_HOME: config,
         XDG_DATA_HOME: root,
@@ -64,6 +66,7 @@ for (const [name, renderer, scale, width, height] of [
     try {
       const directory = path.join(root, 'mgba-willow', 'ai', 'sessions');
       let session;
+      let launched = false;
       for (let attempt = 0; attempt < 100 && app.pid && app.exitCode === null; attempt++) {
         if (!bridge) {
           const [descriptor] = await descriptors(directory);
@@ -71,6 +74,14 @@ for (const [name, renderer, scale, width, height] of [
             bridge = await Bridge.open(descriptor);
             pipe = path.join(os.tmpdir(), descriptor.pipe);
             bridge.timeout = 2000;
+          }
+        }
+        if (background && bridge && !launched) {
+          const library = await bridge.request('mobile_library');
+          const game = library.games.find(item => item.title === 'fixture');
+          if (game) {
+            await bridge.request('mobile_launch', { id: game.id });
+            launched = true;
           }
         }
         session = await bridge?.request('session');
@@ -83,7 +94,19 @@ for (const [name, renderer, scale, width, height] of [
       assert.ok(library.current_id);
       assert.equal(library.games.find(game => game.title === 'fixture')?.id, library.current_id);
       await bridge.request('mobile_connect', { game_id: session.game_id });
+      const saved = await bridge.request('mobile_timeline', { operation: 'manual' });
+      assert.match(saved.entries[0].name, /^\d{13}-manual$/);
+      const restored = await bridge.request('mobile_timeline', { operation: 'restore', name: saved.entries[0].name });
+      assert.match(restored.entries[0].name, /-backup$/);
+      assert.equal((await bridge.request('mobile_companion')).supported, false);
+      await bridge.request('mobile_audio', { enabled: true });
+      await delay(80);
       const result = await bridge.request('mobile_frame');
+      assert.ok(result.pcm, "No audio samples received");
+      if (result.pcm) {
+        assert.ok(result.rate > 0);
+        assert.equal(Buffer.from(result.pcm, 'base64').length % 4, 0);
+      }
       assert.ok(result.png, result.frame_error || 'Missing PNG');
       const png = Buffer.from(result.png, 'base64');
       assert.deepEqual(png.subarray(0, 8), pngSignature);

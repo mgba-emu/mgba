@@ -32,6 +32,7 @@ while (($#)); do
 	shift
 done
 
+
 # Desktop launches get a minimal PATH; include per-user installs such as
 # ~/.local/bin/node, nvm, Volta and the npm global prefix used by Pi.
 for dir in "$HOME/.local/bin" "$HOME/.volta/bin" "$HOME/.npm-global/bin" "$HOME/bin"; do
@@ -50,6 +51,10 @@ if ! flock -n 9; then
 	exit 1
 fi
 exec > >(exec 9>&-; tee "$log_path") 2>&1
+
+if [[ ${WILLOW_AUTO_UPDATE:-0} == 1 && $background == 0 ]] && command -v node >/dev/null; then
+	node "$script_dir/update-willow.mjs" || echo "Willow update unavailable."
+fi
 
 fail() {
 	echo
@@ -147,10 +152,10 @@ else
 			-DBUILD_QT=ON -DBUILD_SDL=ON -DFORCE_QT_VERSION=6 \
 			-DBUILD_SHARED=ON -DBUILD_STATIC=OFF "${launcher[@]}" || fail "CMake configuration failed. See the details above."
 		echo "[3/4] Building mGBA from this checkout..."
-		# Use every core, but keep about 1 GiB of RAM per compiler so small machines stay usable.
-		jobs=$(nproc)
-		mem_gib=$(awk '/^MemTotal:/ { print int($2 / 1048576) }' /proc/meminfo 2>/dev/null || echo 0)
-		((mem_gib >= 2 && jobs > mem_gib)) && jobs=$mem_gib
+		# Size the build for available memory when other applications are active.
+		jobs=$(awk '/^MemAvailable:/ { print int($2 / 2097152) }' /proc/meminfo)
+		if ((jobs < 1)); then jobs=1; fi
+		if ((jobs > 2)); then jobs=2; fi
 		cmake --build "$build_dir" --target mgba-qt --parallel "$jobs" || fail "The build failed. See the details above."
 		[[ -x $app_path ]] || fail "The build finished without producing the Linux app."
 	fi

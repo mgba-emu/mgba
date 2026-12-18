@@ -1,3 +1,4 @@
+import { dashboard, gamepadMask, joystickInput, readList } from './console.js';
 import { createMobilePlayback } from './mobile-playback.js';
 
 const byId = id => document.getElementById(id);
@@ -12,7 +13,7 @@ const refresh = byId('refresh');
 const status = byId('status');
 const hint = byId('hint');
 const screen = byId('frame');
-const painter = screen.getContext('2d', { alpha: false });
+const painter = screen.getContext('2d', { alpha: false, desynchronized: true });
 const back = byId('back');
 const pauseGame = byId('pause-game');
 const autoPlay = byId('autoplay');
@@ -20,6 +21,12 @@ const autoPlayModel = byId('autoplay-model');
 const settingsPage = byId('settings-page');
 const layoutMode = byId('layout-mode');
 const speedSelect = byId('speed');
+const librarySpeed = byId('library-speed');
+const playerSpeed = byId('player-speed');
+for (const option of speedSelect.options) {
+  librarySpeed.add(option.cloneNode(true));
+  playerSpeed.add(option.cloneNode(true));
+}
 const videoMode = byId('video-mode');
 const screenFilter = byId('screen-filter');
 const controlSize = byId('control-size');
@@ -90,6 +97,17 @@ let settingsOpener = null;
 let selectedGameId;
 let initialLibrary = true;
 let pauseTimeout;
+let physical = 0;
+let shelf = 'all';
+const favourites = new Set(readList(readStored('willow-stars')));
+let recent = readList(readStored('willow-recent'));
+const hub = dashboard({ send, readStored, store, release, title: () => byId('game-title').textContent,
+  attached: () => attached, start: () => autoPlay.click() });
+for (const id of ['home', 'all', 'stars']) byId(id).onclick = () => {
+  shelf = id;
+  for (const key of ['home', 'all', 'stars']) byId(key).setAttribute('aria-pressed', String(key === id));
+  filterLibrary();
+};
 
 // Phone-only preferences; storage can be unavailable in private browsing.
 function readStored(key) {
@@ -121,6 +139,8 @@ function applyLayout() {
   const note = byId('layout-note');
   if (note) note.textContent = layoutNotes[layoutMode.value] || '';
 }
+loadSetting(librarySpeed, 'willow-speed');
+setSpeed(undefined);
 loadSetting(layoutMode, 'willow-layout');
 loadSetting(videoMode, 'willow-video-mode');
 loadSetting(screenFilter, 'willow-screen-filter');
@@ -208,7 +228,22 @@ function gameCard(game) {
       chooseGame(game);
     }
   };
-  item.append(button);
+  const star = document.createElement('button');
+  star.className = 'star';
+  star.setAttribute('aria-label', 'Favourite ' + game.title);
+  function refreshStar() {
+    star.textContent = favourites.has(game.id) ? '★' : '☆';
+    star.setAttribute('aria-pressed', String(favourites.has(game.id)));
+  }
+  star.onclick = () => {
+    if (favourites.has(game.id)) favourites.delete(game.id);
+    else favourites.add(game.id);
+    store('willow-stars', JSON.stringify([...favourites]));
+    refreshStar();
+    filterLibrary();
+  };
+  refreshStar();
+  item.append(button, star);
   item.dataset.title = game.title.toLowerCase();
   item.dataset.platform = game.platform.toLowerCase();
   return item;
@@ -217,6 +252,7 @@ function gameCard(game) {
 function updateFeatured() {
   const shelf = layoutMode.value === 'shelf';
   const visible = Array.from(library.children).filter(item => !item.hidden);
+  if (shelf === 'home') visible.sort((a, b) => Number(a.style.order) - Number(b.style.order));
   const selected = visible.find(item => item.firstElementChild.dataset.id === selectedGameId) || visible[0];
   const game = games.find(item => item.id === selected?.firstElementChild.dataset.id);
   featured.hidden = !paired || !game || layoutMode.value === 'deck' || (!shelf && Boolean(running));
@@ -248,13 +284,17 @@ function filterLibrary() {
   const query = search.value.trim().toLowerCase();
   let shown = 0;
   for (const item of library.children) {
-    item.hidden = !matchesLibrarySearch(item, query);
+    const id = item.firstElementChild.dataset.id;
+    item.hidden = !matchesLibrarySearch(item, query) || (shelf === 'stars' && !favourites.has(id)) ||
+      (shelf === 'home' && !recent.includes(id));
+    item.style.order = shelf === 'home' ? String(recent.indexOf(id)) : '';
     if (!item.hidden) shown++;
   }
-  if (games.length && !shown) setPickerStatus('No games match. Clear the search or try another title.');
+  if (games.length && !shown) setPickerStatus(query ? 'No games match.' :
+    shelf === 'stars' ? 'Tap ☆ in Library to add a favourite.' : 'Games you play will appear here.');
   else if (games.length && running) {
-    setPickerStatus('Tap Continue to keep playing. To switch games, save on the PC and return to its game library first.');
-  } else if (games.length) setPickerStatus('Choose a game to play.');
+    setPickerStatus('Continue playing or select another title to switch games.');
+  } else if (games.length) setPickerStatus(shelf === 'home' ? 'Recently played' : 'Choose a game to play.');
   updateFeatured();
 }
 
@@ -302,8 +342,7 @@ function renderDeckShelf() {
     button.type = 'button';
     button.textContent = game.title;
     button.onclick = () => {
-      deckShelfStatus.textContent =
-        `To play ${game.title}, save the current game on the PC and return to its game library first.`;
+      chooseGame(game);
     };
     item.append(button);
     return item;
@@ -344,13 +383,13 @@ function showArtwork(message) {
 }
 
 function chooseGame(game) {
-  if (running && game.id !== currentId) {
-    setPickerStatus(`${running.title} is open on the PC. Save it there and return to the game library first.`);
-    return;
-  }
-  wanted = { id: game.id, title: game.title };
+  if (running && game.id === currentId) return resume.click();
+  const replace = running?.game_id;
+  if (replace && !confirm(`Save in-game first. Create a recovery checkpoint and close ${running.title} to open ${game.title}?`)) return;
+  if (attached) send({ type: 'disconnect' });
+  wanted = { id: game.id, title: game.title, replace, launch: true };
   openPlayer(running ? `Opening ${game.title}…` : `Starting ${game.title} on the PC…`);
-  send({ type: 'launch', session: sessionId, id: game.id });
+  send({ type: 'launch', session: sessionId, id: game.id, replace });
 }
 
 function openPlayer(text) {
@@ -360,7 +399,7 @@ function openPlayer(text) {
   byId('game-title').textContent = wanted?.title || running?.title || '';
   byId('game-title').hidden = !byId('game-title').textContent;
   showPage('play');
-  send({ type: 'sessions' });
+  if (!wanted?.replace) send({ type: 'sessions' });
 }
 
 resume.onclick = () => {
@@ -385,36 +424,43 @@ refresh.onclick = () => {
 
 // ---- Player ------------------------------------------------------------
 
-const RIGHT = 16, LEFT = 32, UP = 64, DOWN = 128;
-// Map a touch on the D-pad to directions by angle from its centre. Cardinal sectors are
-// 60 degrees wide and diagonals 30, so grid-based games rarely see accidental diagonals.
-function directionAt(event) {
+const stick = directions.querySelector('.stick');
+let stickPointer;
+
+function moveStick(event) {
   const box = directions.getBoundingClientRect();
-  const x = (event.clientX - box.left) / box.width - .5;
-  const y = (event.clientY - box.top) / box.height - .5;
-  if (Math.hypot(x, y) < .1) return 0;
-  const degrees = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
-  const sectors = [[0, RIGHT], [90, DOWN], [180, LEFT], [270, UP], [360, RIGHT]];
-  for (const [centre, bit] of sectors) {
-    if (Math.abs(degrees - centre) <= 30) return bit;
-  }
-  if (degrees < 90) return RIGHT | DOWN;
-  if (degrees < 180) return LEFT | DOWN;
-  if (degrees < 270) return LEFT | UP;
-  return RIGHT | UP;
+  const { keys, x, y } = joystickInput(2 * (event.clientX - box.left) / box.width - 1,
+    2 * (event.clientY - box.top) / box.height - 1, document.body.dataset.turn);
+  // Knob diameter is half the base, leaving half a knob of travel on each side.
+  stick.style.transform = `translate(${x * 50}%, ${y * 50}%)`;
+  if (pointers.get(event.pointerId) === keys) return;
+  pointers.set(event.pointerId, keys);
+  updateKeys();
+}
+
+function resetStick() {
+  if (stickPointer === undefined) return;
+  pointers.delete(stickPointer);
+  stickPointer = undefined;
+  directions.removeAttribute('data-active');
+  stick.style.transform = '';
 }
 
 function updateKeys(heartbeat = false) {
-  let keys = 0;
+  let keys = physical;
   for (const bit of [...pointers.values(), ...keyboard.values()]) keys |= bit;
   if ((keys & 48) === 48) keys &= ~48;
   if ((keys & 192) === 192) keys &= ~192;
-  for (const button of buttons) button.toggleAttribute('data-held', (keys & Number(button.dataset.key)) !== 0);
   if (attached && (keys !== lastKeys || (heartbeat && keys))) send({ type: 'keys', keys });
+  if (keys === lastKeys) return;
+  for (const button of buttons) button.toggleAttribute('data-held', (keys & Number(button.dataset.key)) !== 0);
+  if (keys & ~lastKeys && byId('buzz').checked && pointers.size) navigator.vibrate?.(10);
   lastKeys = keys;
 }
 
 function release() {
+  physical = 0;
+  resetStick();
   pointers.clear();
   keyboard.clear();
   updateKeys();
@@ -422,6 +468,7 @@ function release() {
 
 function clearGame() {
   release();
+  hub.reset();
   attached = false;
   clearTimeout(pauseTimeout);
   pauseGame.disabled = true;
@@ -445,6 +492,7 @@ function paint(image, width, height) {
     screen.width = width;
     screen.height = height;
   }
+  hub.frame();
   painter.drawImage(image, 0, 0, width, height);
   if (screen.hidden) {
     screen.hidden = false;
@@ -462,6 +510,7 @@ function renderAutoPlay() {
   if (autoPlayState?.stopping || autoPlayPending === 'stop') label = 'Stopping…';
   else if (autoPlayPending === 'start') label = 'Starting…';
   autoPlay.textContent = label;
+  hub.activity(autoPlayState);
 }
 
 function renderModels() {
@@ -487,11 +536,28 @@ function learnModels(models, defaultModel) {
   renderModels();
 }
 
+function displaySpeed(value, pending = false) {
+  playerSpeed.value = speedSelect.value = value;
+  playerSpeed.disabled = pending || !attached || gameSpeed === undefined;
+  speedSelect.disabled = pending || (attached && gameSpeed === undefined);
+  const label = playerSpeed.selectedOptions[0]?.textContent;
+  byId('speed-value').textContent = ({ '0': 'PC', '-1': 'Max' })[value] ?? label ?? '—';
+}
+
 function setSpeed(speed) {
   gameSpeed = speed;
-  speedSelect.value = speed ?? 0;
-  speedSelect.disabled = speed === undefined;
-  byId('speed-note').hidden = speed !== undefined;
+  displaySpeed(speed ?? librarySpeed.value);
+  byId('speed-note').hidden = attached;
+}
+
+function requestSpeed(value) {
+  displaySpeed(value, true);
+  send({ type: 'speed', multiplier: Number(value) });
+}
+
+function rememberSpeed(value) {
+  librarySpeed.value = speedSelect.value = value;
+  saveSetting(librarySpeed, 'willow-speed');
 }
 
 function renderPlayerStatus() {
@@ -610,6 +676,10 @@ async function updateWakeLock() {
 
 if (history.state?.willowSettings) history.replaceState(null, '');
 for (const button of document.querySelectorAll('.open-settings')) button.onclick = openSettings;
+byId('adjust-pad').onclick = event => {
+  openSettings(event);
+  byId('pad-x').focus();
+};
 byId('settings-done').onclick = () => closeSettings();
 window.addEventListener('popstate', () => { if (!history.state?.willowSettings) closeSettings(true); });
 layoutMode.onchange = () => {
@@ -664,11 +734,15 @@ autoPlayModel.onchange = () => {
 function setAutoPlay(enabled, model) {
   autoPlayPending = enabled ? 'start' : 'stop';
   renderAutoPlay();
-  send({ type: 'autoplay', enabled, model });
+  send({ type: 'autoplay', enabled, model, goal: byId('goal').value, style: byId('style').value,
+    minutes: Number(byId('minutes').value) });
 }
-speedSelect.onchange = () => {
-  speedSelect.disabled = true;
-  send({ type: 'speed', multiplier: Number(speedSelect.value) });
+librarySpeed.onchange = () => rememberSpeed(librarySpeed.value);
+playerSpeed.onpointerdown = release;
+playerSpeed.onchange = speedSelect.onchange = event => {
+  const value = event.target.value;
+  if (attached) requestSpeed(value);
+  else rememberSpeed(value);
 };
 videoMode.onchange = () => {
   saveSetting(videoMode, 'willow-video-mode');
@@ -677,6 +751,9 @@ videoMode.onchange = () => {
 
 function handle(message) {
   switch (message.type) {
+    case 'audio': case 'timeline': case 'companion': case 'pong': case 'console-error':
+      if (attached) hub.handle(message);
+      break;
     case 'paired':
       retry = 500;
       busySince = 0;
@@ -706,7 +783,11 @@ function handle(message) {
     case 'sessions': {
       if (document.body.dataset.page !== 'play' || attached || attaching) break;
       // Prefer the library window; the game appears once it has finished starting.
-      const game = message.games.find(item => item.session_id === sessionId) || message.games[0];
+      const game = message.games.find(item => item.session_id === sessionId && item.game_id !== wanted?.replace);
+      if (!game && wanted?.replace && !wanted.retry) {
+        wanted.retry = true;
+        setTimeout(() => { if (wanted?.replace && !attached) send({ type: 'sessions' }); }, 350);
+      }
       if (game) {
         attaching = true;
         status.textContent = `Opening ${game.title || 'game'}…`;
@@ -721,6 +802,12 @@ function handle(message) {
         break;
       }
       attached = true;
+      hub.attach(wanted?.launch);
+      if (wanted) wanted.launch = false;
+      if (wanted?.id) {
+        recent = [wanted.id, ...recent.filter(id => id !== wanted.id)].slice(0, 12);
+        store('willow-recent', JSON.stringify(recent));
+      }
       if (deckShelf.open) send({ type: 'library' });
       attaching = false;
       autoPlayState = message.autoplay;
@@ -729,6 +816,7 @@ function handle(message) {
       learnModels(models, autoPlayState?.default_model);
       renderAutoPlay();
       setSpeed(message.speed);
+      if (gameSpeed !== undefined && gameSpeed !== Number(librarySpeed.value)) requestSpeed(librarySpeed.value);
       gba = message.platform === 'GBA';
       for (const button of buttons) {
         if (Number(button.dataset.key) <= 255) continue;
@@ -771,6 +859,7 @@ function handle(message) {
     case 'speed':
       if (attached) {
         setSpeed(message.speed);
+        rememberSpeed(message.speed);
         renderPlayerStatus();
       }
       break;
@@ -786,6 +875,7 @@ function handle(message) {
       if (attached) playback.control(message);
       break;
     case 'detached':
+      if (wanted?.replace && !attached && !message.message) break;
       if (document.body.dataset.page === 'play') {
         returnToPicker(message.message ? 'The game closed on the PC. Choose a game to continue.' : undefined);
       }
@@ -813,7 +903,7 @@ function connect() {
     artBusy = false;
     clearGame();
     renderConnection();
-    if (!token) {
+    if (!token && code === 4001) {
       document.body.dataset.page = 'picker';
       clearArtwork();
       library.replaceChildren();
@@ -849,23 +939,22 @@ function connect() {
   };
 }
 
-// The D-pad tracks one finger as it slides between arrows and onto diagonals.
+// Keep the first thumb in control while other fingers press action buttons.
 directions.onpointerdown = event => {
-  if (!attached || paused || event.button !== 0) return;
+  if (!attached || paused || event.button !== 0 || stickPointer !== undefined) return;
   event.preventDefault();
   directions.setPointerCapture(event.pointerId);
-  pointers.set(event.pointerId, directionAt(event));
-  updateKeys();
+  stickPointer = event.pointerId;
+  directions.setAttribute('data-active', '');
+  moveStick(event);
 };
 directions.onpointermove = event => {
-  if (!pointers.has(event.pointerId)) return;
-  const bits = directionAt(event);
-  if (pointers.get(event.pointerId) === bits) return;
-  pointers.set(event.pointerId, bits);
-  updateKeys();
+  if (event.pointerId === stickPointer) moveStick(event);
 };
 directions.onpointerup = directions.onpointercancel = directions.onlostpointercapture = event => {
-  if (pointers.delete(event.pointerId)) updateKeys();
+  if (event.pointerId !== stickPointer) return;
+  resetStick();
+  updateKeys();
 };
 
 for (const button of buttons) {
@@ -887,14 +976,21 @@ for (const button of buttons) {
     if (pointers.delete(event.pointerId)) updateKeys();
   };
 }
-gamepad.oncontextmenu = event => event.preventDefault();
+// Block iOS long-press selection and callouts without disabling zoom or
+// text editing in the library and settings. Gameplay uses Pointer Events.
+gamepad.addEventListener('touchstart', event => event.preventDefault(), { passive: false });
+for (const name of ['selectstart', 'contextmenu']) {
+  byId('play-viewport').addEventListener(name, event => {
+    if (document.body.dataset.page === 'play' && !settingsOpen()) event.preventDefault();
+  });
+}
 window.addEventListener('keydown', event => {
   const bit = keyMap.get(event.code);
   if (event.code === 'Escape' && settingsOpen()) {
     if (unpairDialog.open) return;
     return closeSettings();
   }
-  if (!attached || paused || settingsOpen() || !bit || (bit > 255 && !gba) ||
+  if (!attached || paused || settingsOpen() || document.querySelector('dialog[open]') || !bit || (bit > 255 && !gba) ||
       event.target.closest('button, input, select')) return;
   event.preventDefault();
   keyboard.set(event.code, bit);
@@ -915,6 +1011,21 @@ document.addEventListener('visibilitychange', () => {
   updateWakeLock();
 });
 setInterval(() => { if (attached && !paused && !document.hidden) updateKeys(true); }, 150);
+function pollPad() {
+  let next = 0;
+  if (attached && !paused && !settingsOpen() && !document.querySelector('dialog[open]') && !document.hidden && document.hasFocus()) {
+    try {
+      const pad = Array.from(navigator.getGamepads?.() || []).find(p => p?.mapping === 'standard');
+      next = gamepadMask(pad, gba);
+    } catch {} // Browser permissions may block the Gamepad API.
+  }
+  if (physical !== next) {
+    physical = next;
+    updateKeys();
+  }
+  requestAnimationFrame(pollPad);
+}
+requestAnimationFrame(pollPad);
 // Keep the picker current (running game, finished scans) and wait for a starting game.
 setInterval(() => {
   if (!paired || document.hidden) return;

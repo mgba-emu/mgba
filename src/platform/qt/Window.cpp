@@ -2449,6 +2449,17 @@ void Window::updateFrame() {
 	m_screenWidget->setPixmap(pixmap);
 }
 
+bool Window::switchLibraryGame(const QString& id) {
+	const auto path = m_gameLibrary->gamePath(id);
+	if (m_pendingClose || path.isEmpty() || !QFileInfo(path).isFile())
+		return false;
+	auto next = m_manager->loadGame(path);
+	if (!next)
+		return false;
+	setController(next);
+	return true;
+}
+
 void Window::setController(CoreController* controller) {
 	if (!controller) {
 		return;

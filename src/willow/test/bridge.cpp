@@ -360,6 +360,12 @@ void testGBAMemory(const std::string& data) {
 	CHECK(Bridge::checkpoint(core, "load_checkpoint", { { "name", "test-1" } }, &error));
 	CHECK(Bridge::readMemory(core, { { "address", 0x02000010 }, { "length", 1 } }, &result, &error));
 	CHECK(result["hex"] == "ab");
+	// Mobile snapshots live outside agent checkpoints, even for identical names.
+	CHECK(!Bridge::checkpoint(core, "load_checkpoint", { { "name", "test-1" } }, &error, true));
+	CHECK(Bridge::checkpoint(core, "save_checkpoint", { { "name", "test-1" } }, &error, true));
+	core->rawWrite8(core, 0x02000010, -1, 0);
+	CHECK(Bridge::checkpoint(core, "load_checkpoint", { { "name", "test-1" } }, &error, true));
+	CHECK(core->rawRead8(core, 0x02000010, -1) == 0xab);
 	// Saving again replaces the file.
 	CHECK(Bridge::checkpoint(core, "save_checkpoint", { { "name", "test-1" } }, &error));
 	CHECK(!Bridge::checkpoint(core, "load_checkpoint", { { "name", "missing" } }, &error));

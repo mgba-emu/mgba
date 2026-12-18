@@ -177,6 +177,7 @@ static void _mSDLAudioCallback(void* context, Uint8* data, int len) {
 		if (!available) {
 			break;
 		}
+		mCoreSyncMonitorAudio(audioContext->sync, data, available / 4, audioContext->obtainedSpec.freq);
 		SDL_PutAudioStreamData(stream, data, available);
 		len -= available;
 	}
@@ -184,6 +185,9 @@ static void _mSDLAudioCallback(void* context, Uint8* data, int len) {
 	len /= 2 * audioContext->obtainedSpec.channels;
 	int available = mAudioBufferRead(&audioContext->buffer, (int16_t*) data, len);
 
+	if (audioContext->obtainedSpec.channels == 2) {
+		mCoreSyncMonitorAudio(audioContext->sync, (int16_t*) data, available, audioContext->obtainedSpec.freq);
+	}
 	if (available < len) {
 		memset(((short*) data) + audioContext->obtainedSpec.channels * available, 0, (len - available) * audioContext->obtainedSpec.channels * sizeof(short));
 	}

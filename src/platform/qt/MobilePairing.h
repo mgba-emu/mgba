@@ -56,6 +56,7 @@ private:
 	QByteArray m_updates;
 	QString m_summary;
 	QLabel* m_status;
+	QLabel* m_device;
 	QLabel* m_qr;
 	QWidget* m_linkRow;
 	QLineEdit* m_link;

@@ -22,6 +22,7 @@
 #include <QLocalSocket>
 #include <QMenu>
 #include <QMenuBar>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QScopedValueRollback>
 #include <QStatusBar>
@@ -84,6 +85,15 @@ AIController::AIController(Window* window, ActionMapper* actions) : QObject(wind
 	connect(&m_timer, &QTimer::timeout, this, [this]() { finishPending(true, tr("Action timed out")); });
 	m_mobileLease.setSingleShot(true);
 	connect(&m_mobileLease, &QTimer::timeout, this, [this]() { m_mobileCore->releaseMobileKeys(); });
+	m_backup.setInterval(5 * 60 * 1000);
+	connect(&m_backup, &QTimer::timeout, this, [this]() {
+		if (!m_mobileCore || m_mobileCore->isPaused())
+			return;
+		QString error;
+		mobileTimeline(m_mobileCore, "auto", { }, error);
+		if (!error.isEmpty())
+			m_window->statusBar()->showMessage(error, 8000);
+	});
 	m_mobileFrameWait.setSingleShot(true);
 	connect(&m_mobileFrameWait, &QTimer::timeout, this, &AIController::answerMobileFrame);
 	connect(window, &Window::shutdown, this, [this]() { setEnabled(false); });
@@ -159,6 +169,16 @@ void AIController::reply(QLocalSocket* socket, const QJsonValue& id, const QJson
 }
 
 void AIController::detachMobile() {
+	m_backup.stop();
+	m_companion = { };
+	m_companionIdentified = false;
+	if (m_mobileCore && m_mobileCore->thread()->impl) {
+		auto sync = &m_mobileCore->thread()->impl->sync;
+		mCoreSyncLockAudio(sync);
+		sync->monitorAudio = false;
+		sync->monitorFrames = 0;
+		mCoreSyncUnlockAudio(sync);
+	}
 	m_mobileLease.stop();
 	m_mobileFrameWait.stop();
 	if (!m_mobileFrameId.isUndefined()) {
@@ -177,6 +197,68 @@ void AIController::detachMobile() {
 	}
 	m_mobileCore.reset();
 	m_mobileSocket.clear();
+}
+
+QJsonObject AIController::mobileTimeline(const std::shared_ptr<CoreController>& controller, const QString& operation,
+                                         const QString& name, QString& error) {
+	CoreController::Interrupter guard(controller);
+	auto core = controller->thread()->core;
+	uint32_t crc = 0;
+	core->checksum(core, &crc, mCHECKSUM_CRC32);
+	QDir dir(dataDirectory() + "/timeline/" + QString::number(crc, 16));
+	const bool restore = operation == "restore";
+	static const QRegularExpression valid("^([0-9]{13})-(manual|auto|switch|backup)$");
+	if (restore && (!valid.match(name).hasMatch() || !dir.exists(name + ".state"))) {
+		error = tr("Checkpoint no longer available.");
+		return { };
+	}
+	if (operation != "list") {
+		const auto stamp =
+		    QString::number(QDateTime::currentMSecsSinceEpoch()) + "-" + (restore ? "backup" : operation);
+		std::string reason;
+		auto checkpoint = [&](const char* method, const QString& key) {
+			return Bridge::checkpoint(core, method, { { "name", key.toStdString() } }, &reason, true);
+		};
+		if (!checkpoint("save_checkpoint", stamp)) {
+			error = QString::fromStdString(reason);
+			return { };
+		}
+		const auto preview = controller->getPixels().scaledToWidth(120);
+		if (restore) {
+			controller->releaseMobileKeys();
+			if (!checkpoint("load_checkpoint", name)) {
+				error = QString::fromStdString(reason);
+			}
+			controller->refreshAIFrame();
+			m_mobileVideo.reset();
+			m_companionIdentified = false;
+		}
+		guard.resume();
+		preview.save(dir.filePath(stamp + ".jpg"), "JPEG", 75);
+	} else {
+		guard.resume();
+	}
+	QJsonArray entries;
+	int automatic = 0;
+	for (const auto& file :
+	     dir.entryInfoList({ "*.state" }, QDir::Files | QDir::NoSymLinks, QDir::Name | QDir::Reversed)) {
+		const auto key = file.completeBaseName();
+		if (!valid.match(key).hasMatch())
+			continue;
+		if (key.endsWith("-auto") && ++automatic > 12 && operation == "auto") {
+			QFile::remove(file.filePath());
+			dir.remove(key + ".jpg");
+			continue;
+		}
+		if (entries.size() >= 40)
+			continue;
+		QFile preview(dir.filePath(key + ".jpg"));
+		QJsonObject entry { { "name", key } };
+		if (preview.open(QIODevice::ReadOnly) && preview.size() <= 12000)
+			entry.insert("image", QString::fromLatin1(preview.readAll().toBase64()));
+		entries.append(entry);
+	}
+	return { { "entries", entries } };
 }
 
 void AIController::mobileRequest(QLocalSocket* socket, const QJsonValue& id, const QString& method,
@@ -230,9 +312,19 @@ void AIController::mobileRequest(QLocalSocket* socket, const QJsonValue& id, con
 				reply(socket, id, mobileSession(), {}, false);
 				return;
 			}
-			// Never close a running game from the phone; it may have unsaved progress.
-			const auto title = mobileSession().value("title").toString();
-			fail(tr("%1 is open on the PC. Save it and return to the game library first.").arg(title));
+			if (m_gameId.isEmpty() || args.value("replace") != m_gameId || !core->hasStarted() || m_mobileCore ||
+			    !m_clients.isEmpty() || m_autoPlay->status().value("running").toBool() ||
+			    (core->multiplayerController() && core->multiplayerController()->attached() > 1)) {
+				fail(tr("Stop Auto Play, disconnect other controllers and confirm the current game before switching."));
+				return;
+			}
+			QString error;
+			mobileTimeline(core, "switch", { }, error);
+			if (!error.isEmpty())
+				return fail(error);
+			if (!m_window->switchLibraryGame(game))
+				return fail(tr("Unable to open the selected game."));
+			reply(socket, id, { { "launching", true } }, { }, false);
 			return;
 		}
 		if (!m_window->gameLibrary()->launch(game)) {
@@ -256,6 +348,7 @@ void AIController::mobileRequest(QLocalSocket* socket, const QJsonValue& id, con
 		detachMobile();
 		m_mobileSocket = socket;
 		m_mobileCore = core;
+		m_backup.start();
 		m_mobileConnections = {
 			connect(core.get(), &CoreController::paused, this,
 			        [this]() {
@@ -278,6 +371,44 @@ void AIController::mobileRequest(QLocalSocket* socket, const QJsonValue& id, con
 	}
 	if (!m_mobileCore || m_mobileSocket != socket) {
 		fail(tr("Game disconnected. Select a game again"));
+		return;
+	}
+	if (method == "mobile_audio") {
+		auto sync = &m_mobileCore->thread()->impl->sync;
+		mCoreSyncLockAudio(sync);
+		sync->monitorAudio = args.value("enabled").toBool();
+		sync->monitorFrames = 0;
+		mCoreSyncUnlockAudio(sync);
+		reply(socket, id, { }, { }, false);
+		return;
+	}
+	if (method == "mobile_companion") {
+		CoreController::Interrupter guard(m_mobileCore);
+		auto core = m_mobileCore->thread()->core;
+		if (!m_companionIdentified) {
+			m_companion.identify(core);
+			m_companionIdentified = true;
+		}
+		auto state = toQJson(m_companion.companion(core, m_mobileCore->frameCounter()));
+		guard.resume();
+		QJsonObject result;
+		for (auto key : { "supported", "party_only", "map", "player", "party", "battle", "story_progress",
+		                  "interaction", "pokedex" })
+			result.insert(key, state.value(key));
+		if (m_companion.supported() && m_companion.ready())
+			result.insert("local", toQJson(m_companion.localMap(4)));
+		reply(socket, id, result, { }, false);
+		return;
+	}
+	if (method == "mobile_timeline") {
+		QString error;
+		const auto operation = args.value("operation").toString();
+		if (operation != "list" && operation != "manual" && operation != "restore")
+			return fail(tr("Unknown timeline action."));
+		if (operation == "restore" && (!m_clients.isEmpty() || m_autoPlay->status().value("running").toBool()))
+			return fail(tr("Disconnect AI before restoring."));
+		auto result = mobileTimeline(m_mobileCore, operation, args.value("name").toString(), error);
+		reply(socket, id, result, error, false);
 		return;
 	}
 	if (method == "mobile_pause") {
@@ -312,7 +443,8 @@ void AIController::mobileRequest(QLocalSocket* socket, const QJsonValue& id, con
 			return;
 		}
 		if (enabled.toBool())
-			m_autoPlay->start(model.toString());
+			m_autoPlay->start(model.toString(), args.value("mission").toString().left(300),
+			                  qBound(0, args.value("minutes").toInt(), 240));
 		else
 			m_autoPlay->stop();
 		reply(socket, id, m_autoPlay->status(), {}, false);
@@ -366,6 +498,16 @@ void AIController::mobileFrame(const QJsonValue& id, const QJsonObject& args, bo
 		}
 		reply(m_mobileSocket, id, result, { }, false);
 		return;
+	}
+	auto sync = &m_mobileCore->thread()->impl->sync;
+	mCoreSyncLockAudio(sync);
+	const QByteArray pcm(reinterpret_cast<const char*>(sync->monitorSamples), int(sync->monitorFrames * 4));
+	const int rate = sync->monitorRate;
+	sync->monitorFrames = 0;
+	mCoreSyncUnlockAudio(sync);
+	if (!pcm.isEmpty()) {
+		result.insert("pcm", QString::fromLatin1(pcm.toBase64()));
+		result.insert("rate", rate);
 	}
 	const auto image = m_mobileCore->getPixels();
 	guard.resume();

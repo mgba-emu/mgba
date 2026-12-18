@@ -131,3 +131,10 @@ test('Auto Play times out a stalled Codex turn and retries', async t => {
   assert.ok(h.reports.some(report => report.message.includes('stopped responding')));
   assert.match(h.reports.at(-1).message, /Test complete/);
 });
+
+test('a completed mission stops after one turn and preserves the summary', async t => {
+  const runner = await harness(t, [{ tools: 1, message: 'AUTOPLAY: complete Earned the badge.' }]);
+  await runner.run();
+  assert.equal((await runner.calls()).length, 1);
+  assert.deepEqual(runner.reports.at(-1), { type: 'complete', message: 'Earned the badge.' });
+});

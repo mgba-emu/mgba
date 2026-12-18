@@ -7,6 +7,9 @@ import { Bridge, descriptors } from './bridge.mjs';
 import { createMobileFrameRelay } from './mobile-frame-relay.mjs';
 
 const files = new Map([
+  ['/app.webmanifest', ['app.webmanifest', 'application/manifest+json']],
+  ['/willow.svg', ['willow.svg', 'image/svg+xml']],
+  ['/console.js', ['console.js', 'text/javascript; charset=utf-8']],
   ['/', ['mobile.html', 'text/html; charset=utf-8']],
   ['/mobile.css', ['mobile.css', 'text/css; charset=utf-8']],
   ['/mobile.js', ['mobile.js', 'text/javascript; charset=utf-8']],
@@ -15,23 +18,37 @@ const files = new Map([
 
 const pageHeaders = {
   'Cache-Control': 'no-store',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; manifest-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
 };
+
+export function missionOptions({ goal, style, minutes }) {
+  const goals = new Map([['gym', 'Win the next gym badge.'], ['train', 'Train the party by one level.'],
+    ['explore', 'Explore this area without advancing the story.'], ['catch', 'Catch one new species.']]);
+  const styles = new Map([['careful', 'Heal early and avoid unnecessary risks.'], ['fast', 'Prioritize speed.'],
+    ['thorough', 'Explore thoroughly and collect items.'], ['curious', 'Try unfamiliar routes.']]);
+  const options = {};
+  const mission = [goals.get(goal), styles.get(style)].filter(Boolean).join(' ');
+  if (mission) options.mission = mission;
+  if ([5, 15, 30, 60, 120].includes(minutes)) options.minutes = minutes;
+  return options;
+}
 
 export function isTailscaleIPv4(ip) {
   return isIPv4(ip) && ip.startsWith('100.') && (+ip.split('.')[1] & 0xc0) === 64;
 }
 
 // Loopback HTTP behind tailnet-only Tailscale Serve, which terminates HTTPS (or forwards raw TCP for the numeric-IP fallback).
-export async function createMobileServer({ origin, token, pid, directory }) {
+export async function createMobileServer({ origin, token, pid, directory, requireToken = false, onDevice = () => {} }) {
   const host = new URL(origin).host;
-  const proof = Buffer.from(token);
+  let proof = Buffer.from(token);
   const headers = { ...pageHeaders, 'Content-Security-Policy': pageHeaders['Content-Security-Policy']
     .replace("connect-src 'self'", `connect-src ${origin.replace(/^http/, 'ws')}`) };
   const assets = new Map(await Promise.all([...files].map(async ([route, [name, type]]) =>
     [route, { type, body: await readFile(new URL(`./mobile/${name}`, import.meta.url)) }])));
+  // A distinct entry point opens the current player even from a stale Home Screen tab.
+  assets.set('/play', assets.get('/'));
   const server = http.createServer((request, response) => {
     const asset = request.headers.host === host && request.method === 'GET' && assets.get(request.url);
     if (!asset) return response.writeHead(404, headers).end();
@@ -69,6 +86,7 @@ export async function createMobileServer({ origin, token, pid, directory }) {
     let browsing = false;
     let fetchingArt = false;
     let launching = false;
+    const pending = new Set();
     let autoplayRequest;
     let speedRequest;
     let pauseRequest;
@@ -107,7 +125,7 @@ export async function createMobileServer({ origin, token, pid, directory }) {
       ws.ping();
     }, 5000);
     const frames = createMobileFrameRelay({
-      canSend: () => ws.readyState === WebSocket.OPEN && ws.bufferedAmount <= 128 * 1024,
+      canSend: () => ws.readyState === WebSocket.OPEN && ws.bufferedAmount <= 48 * 1024,
       send,
       // Binary frames start with a type byte: 0 PNG, 1 video delta, 2 video keyframe.
       binary: (type, base64) => {
@@ -118,6 +136,7 @@ export async function createMobileServer({ origin, token, pid, directory }) {
           lastPaused = result.paused;
           send({ type: 'pause', paused: lastPaused });
         }
+        if (result.pcm && ws.bufferedAmount < 65536) send({ type: 'audio', pcm: result.pcm, rate: result.rate });
         updateAutoPlay(result.autoplay);
       },
       lost,
@@ -132,17 +151,21 @@ export async function createMobileServer({ origin, token, pid, directory }) {
       frames.detach();
       bridge?.close();
       bridge = undefined;
-      if (controller === ws) controller = undefined;
+      if (controller === ws) {
+        controller = undefined;
+        onDevice('');
+      }
     });
     ws.on('message', async (body, binary) => {
       if (binary) return ws.close(1003);
       let message;
       try { message = JSON.parse(body); } catch { return ws.close(1007); }
+      if (ws.readyState !== WebSocket.OPEN) return;
       if (!message || typeof message !== 'object') return ws.close(1007);
       if (controller !== ws) {
         const supplied = Buffer.from(typeof message.token === 'string' ? message.token : '');
         const remote = String(ws._socket?.remoteAddress ?? '').replace(/^::ffff:/, '');
-        const direct = (remote === '127.0.0.1' || remote === '::1') && message.type === 'pair' && supplied.length === 0;
+        const direct = !requireToken && (remote === '127.0.0.1' || remote === '::1') && message.type === 'pair' && supplied.length === 0;
         if (!direct && (message.type !== 'pair' || supplied.length !== proof.length || !timingSafeEqual(supplied, proof))) {
           return ws.close(4001, 'Scan the current pairing code');
         }
@@ -150,10 +173,28 @@ export async function createMobileServer({ origin, token, pid, directory }) {
         clearTimeout(authenticate);
         unpaired.delete(ws);
         controller = ws;
+        onDevice('Controller connected');
         send({ type: 'paired' });
         return;
       }
 
+      if (message.type === 'ping') return send({ type: 'pong' });
+      if (bridge && ['audio', 'timeline', 'companion'].includes(message.type)) {
+        const { type, operation, name } = message;
+        if (pending.has(type)) return;
+        if (type === 'timeline' && (!['list', 'manual', 'restore'].includes(operation) ||
+            (operation === 'restore' && !/^\d{13}-(auto|manual|backup|switch)$/.test(name)))) return;
+        const client = bridge;
+        pending.add(type);
+        try {
+          const result = await client.request('mobile_' + type, type === 'audio' ? { enabled: message.enabled === true }
+            : type === 'timeline' ? { operation, name } : {});
+          if (client === bridge && type !== 'audio') send({ type, result, operation });
+        } catch (error) {
+          if (client === bridge) send({ type: 'console-error', message: error.message });
+        } finally { pending.delete(type); }
+        return;
+      }
       if (message.type === 'sessions' && !scanning && !bridge) {
         scanning = true;
         try {
@@ -224,7 +265,7 @@ export async function createMobileServer({ origin, token, pid, directory }) {
           if (!descriptor) throw new Error('Willow closed on the PC. Reload this page.');
           const client = await Bridge.open(descriptor);
           client.timeout = 5000;
-          try { await client.request('mobile_launch', { id: message.id }); }
+          try { await client.request('mobile_launch', { id: message.id, replace: typeof message.replace === 'string' ? message.replace : undefined }); }
           finally { client.close(); }
           send({ type: 'launching', id: message.id });
         } catch (error) {
@@ -262,10 +303,15 @@ export async function createMobileServer({ origin, token, pid, directory }) {
         }
         return;
       }
+      if (message.type === 'png-received') {
+        frames.received(message.request);
+        return;
+      }
       if (message.type === 'video') {
         if (!['hevc', 'h264', 'png'].includes(message.codec)) return;
         const acknowledgesSelection = Number.isSafeInteger(message.request);
-        frames.selectCodec(message.codec, acknowledgesSelection);
+        frames.selectCodec(message.codec, acknowledgesSelection,
+          acknowledgesSelection && message.ack === true ? message.request : undefined);
         if (acknowledgesSelection) send({ type: 'video-started', request: message.request });
         return;
       }
@@ -289,7 +335,9 @@ export async function createMobileServer({ origin, token, pid, directory }) {
         const client = bridge;
         autoplayRequest = client;
         try {
-          const result = await client.request('mobile_autoplay', { enabled: message.enabled, model: message.model });
+          const options = { enabled: message.enabled, model: message.model };
+          if (message.enabled) Object.assign(options, missionOptions(message));
+          const result = await client.request('mobile_autoplay', options);
           if (client === bridge) updateAutoPlay(result, true);
         } catch (error) {
           if (client === bridge) send({ type: 'autoplay-error', message: error.message });
@@ -341,6 +389,13 @@ export async function createMobileServer({ origin, token, pid, directory }) {
   server.on('close', () => sockets.close());
   return {
     server,
+    revoke(newToken) {
+      requireToken = true;
+      proof = Buffer.from(newToken);
+      for (const ws of sockets.clients) ws.close(4001, 'Pair again');
+      controller = undefined;
+      onDevice('');
+    },
     close() {
       for (const ws of sockets.clients) ws.terminate();
       server.close();

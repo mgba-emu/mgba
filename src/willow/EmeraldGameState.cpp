@@ -298,6 +298,9 @@ Json EmeraldGameState::battle() const {
 		Json battler{{"id", i}, {"available", valid}, {"absent", bool(read(0x02024210) & (1U << i))}};
 		if (valid) {
 			int species = read(mon, 2);
+			const uint32_t shiny = read(mon + 0x48, 4) ^ read(mon + 0x54, 4);
+			if (species && species < 412)
+				put(battler, "shiny", ((shiny >> 16) ^ (shiny & 65535)) < 8);
 			Json stats = Json::object();
 			for (int j = 1; j < 8; ++j) { int value = read(mon + 0x18 + j); if (value <= 12) put(stats, stages[j], value - 6); }
 			put(battler, "position", pos); put(battler, "side", (pos & 1) ? "opponent" : "player"); put(battler, "slot", pos / 2);
@@ -516,21 +519,52 @@ Json EmeraldGameState::localMap(int radius) const {
 	return {{"available", true}, {"frame", uint64_t(m_frame)}, {"map_id", mapId()}, {"center", coords(pos)}, {"radius", radius}, {"tiles", tiles}, {"npcs", npcs}, {"exits", exits}, {"connections", connections}};
 }
 
-Json EmeraldGameState::party() const {
+Json EmeraldGameState::companion(mCore* core, uint64_t frame) {
+	if (m_supported) {
+		capture(core, frame, 0, 0, 0);
+		return state();
+	}
+	// English revision 0 hashes from pret/pokefirered and pret/pokeruby.
+	const bool kanto = m_normalizedSha1 == "41cb23d8dccc8ebd7c649cd8fbb58eeace6e2fdc" ||
+	    m_normalizedSha1 == "574fa542ffebb14be69902d1d36f1ec0a4afd71e";
+	const bool hoenn = m_normalizedSha1 == "f28b6ffc97847e94a6c21a63cacf633ee5c8df1e" ||
+	    m_normalizedSha1 == "3ccbbd45f8553c36463f13b938e833f652b793e4";
+	if (!kanto && !hoenn)
+		return { { "supported", false } };
+	if (kanto)
+		m_wram = backing(core, "wram");
+	else
+		m_iwram = backing(core, "iwram");
+	const uint32_t base = kanto ? 0x02024284 : 0x03004360;
+	int count = 0;
+	while (count < 6 && (read(base + count * 100 + 19) & 2))
+		++count;
+	return { { "supported", true }, { "party_only", true }, { "party", party(base, count) } };
+}
+
+Json EmeraldGameState::party(uint32_t base, int count) const {
 	Json mons = Json::array();
-	int count = read(0x020244E9);
 	if (count > 6) return {{"available", false}};
 	// Logical substructure -> physical block for each personality permutation.
 	const int order[24][2] = {{0,1},{0,1},{0,2},{0,3},{0,2},{0,3},{1,0},{1,0},{2,0},{3,0},{2,0},{3,0},{1,2},{1,3},{2,1},{3,1},{2,3},{3,2},{1,2},{1,3},{2,1},{3,1},{2,3},{3,2}};
 	for (int i = 0; i < count; ++i) {
-		uint32_t a = 0x020244EC + i * 100, personality = read(a, 4), key = personality ^ read(a + 4, 4);
+		uint32_t a = base + i * 100, personality = read(a, 4), key = personality ^ read(a + 4, 4);
 		uint32_t decrypted[12]; uint16_t sum = 0;
 		for (int j = 0; j < 12; ++j) { decrypted[j] = read(a + 32 + j * 4, 4) ^ key; sum += uint16_t(decrypted[j]) + uint16_t(decrypted[j] >> 16); }
 		if (sum != read(a + 28, 2)) { mons.push_back(Json{{"slot", i}, {"available", false}, {"reason", "Pokemon checksum mismatch"}}); continue; }
 		int g = order[personality % 24][0] * 3, attack = order[personality % 24][1] * 3;
 		Json moves = Json::array();
-		for (int j = 0; j < 4; ++j) moves.push_back(Json{{"id", int((decrypted[attack + j / 2] >> ((j % 2) * 16)) & 0xFFFF)}, {"pp", int((decrypted[attack + 2] >> (j * 8)) & 0xFF)}});
+		for (int j = 0; j < 4; ++j) {
+			const int id = (decrypted[attack + j / 2] >> ((j % 2) * 16)) & 0xFFFF;
+			Json move { { "id", id }, { "pp", int((decrypted[attack + 2] >> (j * 8)) & 0xFF) } };
+			if (m_supported && id && id <= 354)
+				put(move, "name", text(0x0831977C + id * 13, 13));
+			moves.push_back(move);
+		}
 		mons.push_back(Json{{"slot", i}, {"species_id", int(decrypted[g] & 0xFFFF)}, {"held_item_id", int(decrypted[g] >> 16)}, {"level", int(read(a + 84))}, {"hp", int(read(a + 86, 2))}, {"max_hp", int(read(a + 88, 2))}, {"status", uint64_t(read(a + 80, 4))}, {"moves", moves}});
+		const int species = decrypted[g] & 0xFFFF;
+		if (m_supported && species < 412)
+			put(mons.back(), "species_name", text(0x083185C8 + species * 11, 11));
 	}
 	return {{"available", true}, {"members", mons}};
 }
@@ -564,7 +598,8 @@ Json EmeraldGameState::state(bool details) const {
 	put(result, "menu", menu());
 	put(result, "battle", battle());
 	if (details) put(result, "recent_events", m_events);
-	if (details && contains(0x020244E9)) put(result, "party", party());
+	if (details && contains(0x020244E9))
+		put(result, "party", party(0x020244EC, read(0x020244E9)));
 	if (!ready()) return result;
 	uint32_t s = read(Save1, 4), o = playerObject(), l = layout();
 	put(result, "map", Json{{"id", mapId()}, {"group", int(read(s + 4))}, {"number", int(read(s + 5))}, {"width", int(read(l, 4))}, {"height", int(read(l + 4, 4))}});
@@ -580,6 +615,13 @@ Json EmeraldGameState::state(bool details) const {
 		Json flags = Json::array();
 		for (int i = 0; i < 0x12C * 8; ++i) if (read(s + 0x1270 + i / 8) & (1 << (i % 8))) flags.push_back(i);
 		put(result, "quest_flags", Json{{"format", "set_flag_ids"}, {"ids", flags}});
+		const uint32_t dex = read(Save2, 4) + 0x18;
+		int owned = 0, seen = 0;
+		for (int i = 0; i < 386; ++i) {
+			owned += (read(dex + 0x10 + i / 8) >> (i % 8)) & 1;
+			seen += (read(dex + 0x44 + i / 8) >> (i % 8)) & 1;
+		}
+		put(result, "pokedex", Json { { "owned", owned }, { "seen", seen } });
 		Json badges = Json::array();
 		const char* badgeNames[] = {"Stone", "Knuckle", "Dynamo", "Heat", "Balance", "Feather", "Mind", "Rain"};
 		for (int i = 0; i < 8; ++i) {

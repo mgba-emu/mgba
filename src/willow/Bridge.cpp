@@ -432,7 +432,7 @@ bool Bridge::isCheckpointName(const std::string& name) {
 	});
 }
 
-bool Bridge::checkpoint(mCore* core, const std::string& method, const Json& args, std::string* error) {
+bool Bridge::checkpoint(mCore* core, const std::string& method, const Json& args, std::string* error, bool timeline) {
 	auto fail = [&](const char* message) {
 		*error = message;
 		return false;
@@ -445,7 +445,7 @@ bool Bridge::checkpoint(mCore* core, const std::string& method, const Json& args
 	core->checksum(core, &crc, mCHECKSUM_CRC32);
 	char crcText[9];
 	std::snprintf(crcText, sizeof(crcText), "%x", unsigned(crc));
-	const std::string directory = dataDirectory() + "/checkpoints/" + crcText;
+	const std::string directory = dataDirectory() + (timeline ? "/timeline/" : "/checkpoints/") + crcText;
 	if (!makeDirectories(directory))
 		return fail("Cannot create checkpoint directory");
 	const std::string path = directory + "/" + name + ".state";
@@ -463,7 +463,7 @@ bool Bridge::checkpoint(mCore* core, const std::string& method, const Json& args
 		VFile* file = VFileOpen(path.c_str(), O_RDONLY);
 		if (!file)
 			return fail("Cannot open checkpoint");
-		ok = mCoreLoadStateNamed(core, file, SAVESTATE_ALL);
+		ok = mCoreLoadStateNamed(core, file, timeline ? SAVESTATE_SCREENSHOT | SAVESTATE_RTC : SAVESTATE_ALL);
 		file->close(file);
 	}
 	if (!ok)

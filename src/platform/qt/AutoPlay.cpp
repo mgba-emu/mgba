@@ -4,6 +4,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 #include "AutoPlay.h"
+#include <QInputDialog>
 
 #include "ActionMapper.h"
 #include "ConfigController.h"
@@ -71,6 +72,24 @@ AutoPlay::AutoPlay(Window* window, ActionMapper* actions, const QString& session
 	    tr("Auto Play"), "autoPlay",
 	    [this](bool active) { QTimer::singleShot(0, this, [this, active]() { active ? start() : stop(); }); }, "ai");
 
+	actions->addAction(
+	    tr("Start mission…"), "startMission",
+	    [this]() {
+		    if (m_process.state() != QProcess::NotRunning)
+			    return showMessage(tr("Stop Auto Play first."));
+		    bool ok = false;
+		    const auto goal =
+		        QInputDialog::getText(m_window, tr("Willow mission"), tr("What should Willow do in the game?"),
+				                      QLineEdit::Normal, { }, &ok)
+		            .trimmed();
+		    if (!ok || goal.isEmpty())
+			    return;
+		    const int minutes = QInputDialog::getInt(m_window, tr("Mission timer"), tr("Minutes (0 for unlimited)"), 30,
+			                                         0, 240, 5, &ok);
+		    if (ok)
+			    start({ }, goal.left(300), minutes);
+	    },
+	    "ai");
 	actions->addMenu(tr("Auto Play Model"), "autoPlayModel", "ai");
 	auto* model = window->config()->addOption("autoPlayModel");
 	for (const auto& profile : _models)
@@ -128,7 +147,7 @@ AutoPlay::~AutoPlay() {
 	}
 }
 
-void AutoPlay::start(const QString& model) {
+void AutoPlay::start(const QString& model, const QString& mission, int minutes) {
 	if (m_process.state() != QProcess::NotRunning) {
 		setRunning(true);
 		return;
@@ -175,6 +194,13 @@ void AutoPlay::start(const QString& model) {
 	m_updates.clear();
 	setRunning(true);
 	showMessage(tr("Auto Play is starting…"));
+	m_model = selectedModel;
+	m_mission = mission;
+	m_activity.clear();
+	auto environment = QProcessEnvironment::systemEnvironment();
+	environment.insert("WILLOW_MISSION", mission);
+	environment.insert("WILLOW_MINUTES", QString::number(minutes));
+	m_process.setProcessEnvironment(environment);
 	m_process.start(node, { script, m_sessionId, agent, selectedModel });
 }
 
@@ -193,9 +219,12 @@ void AutoPlay::stop() {
 QJsonObject AutoPlay::status() const {
 	const bool running = m_process.state() != QProcess::NotRunning;
 	return { { "running", running },
-		     { "stopping", running && m_stopping },
-		     { "message", m_message },
-		     { "default_model", m_window->config()->getOption("autoPlayModel", defaultModel()) } };
+	         { "stopping", running && m_stopping },
+	         { "message", m_message },
+	         { "mission", m_mission },
+	         { "activity", m_activity },
+	         { "model", m_model },
+	         { "default_model", m_window->config()->getOption("autoPlayModel", defaultModel()) } };
 }
 
 QJsonArray AutoPlay::models() const {
@@ -249,7 +278,10 @@ void AutoPlay::readUpdates() {
 			continue;
 		const auto type = update.value("type").toString();
 		const auto message = update.value("message").toString();
-		if (type == "error") {
+		if (type == "complete") {
+			m_reportedError = true;
+			showMessage(message, true);
+		} else if (type == "error") {
 			m_reportedError = true;
 			// Runner errors often already start with "Auto Play".
 			showMessage(message.startsWith(QLatin1String("Auto Play")) ? message
@@ -258,6 +290,7 @@ void AutoPlay::readUpdates() {
 		} else if (type == "status") {
 			showMessage(message, update.value("paused").toBool());
 		} else if (type == "activity") {
+			m_activity = message.left(200);
 			// Keep "Using …" on the button tip only so the status bar is not flickering.
 			if (message.startsWith(QLatin1String("Using "))) {
 				m_button->setToolTip(tr("Auto Play: %1").arg(message));
