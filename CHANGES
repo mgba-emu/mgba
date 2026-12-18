@@ -73,6 +73,7 @@ Other fixes:
  - Qt: Fix fast forward toggling showing as still on after loading new game
  - Qt: Fix audio channel/video layer menus not being cleared on unload
  - Qt: Add fallback audio processor if init fails (fixes mgba.io/i/280)
+ - Qt: Ensure SDL event queue doesn't fill up (fixes mgba.io/i/3945)
  - Scripting: Unset old callbacks when detaching emulator core
  - SDL: Use SDL_PumpEvents to ensure hotplug events are caught (fixes mgba.io/i/3406)
  - SDL: Fix controllers getting duplicated

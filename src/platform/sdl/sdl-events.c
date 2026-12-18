@@ -599,6 +599,10 @@ void mSDLUpdateJoysticks(struct mSDLEvents* events, const struct Configuration* 
 			}
 		}
 	}
+	while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_CONTROLLERDEVICEADDED, SDL_CONTROLLERDEVICEREMOVED) > 0) {
+		// Drain these since we aren't using them
+	}
+
 #else
 	// Pump SDL joystick events without eating the rest of the events
 	SDL_JoystickUpdate();
