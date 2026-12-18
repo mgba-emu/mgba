@@ -15,10 +15,20 @@ if(BUILD_TEST)
 	add_executable(${BINARY_NAME}-fuzz ${CMAKE_CURRENT_SOURCE_DIR}/fuzz-main.c)
 	target_link_libraries(${BINARY_NAME}-fuzz ${BINARY_NAME})
 	set_target_properties(${BINARY_NAME}-fuzz PROPERTIES COMPILE_DEFINITIONS "${OS_DEFINES};${FEATURE_DEFINES};${FUNCTION_DEFINES}")
+
 	add_executable(tbl-fuzz ${CMAKE_CURRENT_SOURCE_DIR}/tbl-fuzz-main.c)
 	target_link_libraries(tbl-fuzz ${BINARY_NAME})
 	set_target_properties(tbl-fuzz PROPERTIES COMPILE_DEFINITIONS "${OS_DEFINES};${FEATURE_DEFINES};${FUNCTION_DEFINES}")
-	install(TARGETS ${BINARY_NAME}-fuzz tbl-fuzz DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT ${BINARY_NAME}-test)
+
+	add_executable(str-fuzz ${CMAKE_CURRENT_SOURCE_DIR}/str-fuzz-main.c)
+	target_link_libraries(str-fuzz ${BINARY_NAME})
+	set_target_properties(str-fuzz PROPERTIES COMPILE_DEFINITIONS "${OS_DEFINES};${FEATURE_DEFINES};${FUNCTION_DEFINES}")
+
+	add_executable(cheats-fuzz ${CMAKE_CURRENT_SOURCE_DIR}/cheats-fuzz-main.c)
+	target_link_libraries(cheats-fuzz ${BINARY_NAME})
+	set_target_properties(cheats-fuzz PROPERTIES COMPILE_DEFINITIONS "${OS_DEFINES};${FEATURE_DEFINES};${FUNCTION_DEFINES}")
+
+	install(TARGETS ${BINARY_NAME}-fuzz tbl-fuzz str-fuzz cheats-fuzz DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT ${BINARY_NAME}-test)
 endif()
 
 if(BUILD_SUITE)

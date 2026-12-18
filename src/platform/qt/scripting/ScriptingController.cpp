@@ -356,6 +356,13 @@ void ScriptingController::init() {
 	mScriptContextAttachStdlib(&m_scriptContext);
 	mScriptContextAttachCanvas(&m_scriptContext);
 	mScriptContextAttachImage(&m_scriptContext);
+#ifdef USE_FREETYPE
+	QFile defaultFont(":/font.ttf");
+	if (defaultFont.open(QIODevice::ReadOnly)) {
+		QByteArray defaultFontData = defaultFont.readAll();
+		mScriptContextSetDefaultFont(&m_scriptContext, defaultFontData.constData(), defaultFontData.size(), 5.75);
+	}
+#endif
 	mScriptContextAttachInput(&m_scriptContext);
 	mScriptContextAttachSocket(&m_scriptContext);
 #ifdef USE_JSON_C

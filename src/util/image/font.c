@@ -8,6 +8,7 @@
 #ifdef USE_FREETYPE
 
 #include <mgba-util/string.h>
+#include <mgba-util/vfs.h>
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -22,6 +23,9 @@ static FT_Library library;
 struct mFont {
 	FT_Face face;
 	FT_Stroker stroker;
+	struct VFile* vf;
+	void* buffer;
+	size_t size;
 	unsigned emHeight;
 };
 
@@ -39,19 +43,24 @@ static void _makeTemporaryImage(struct mImage* out, FT_Bitmap* in) {
 	}
 }
 
-struct mFont* mFontOpen(const char* path) {
+bool _mFontOpenFreeType(void) {
 	size_t opened = ++libraryOpen;
 	if (opened == 1) {
 		if (FT_Init_FreeType(&library)) {
-			return NULL;
+			return false;
 		}
 	}
+	return true;
+}
 
-	FT_Face face;
-	if (FT_New_Face(library, path, 0, &face)) {
-		return NULL;
+void _mFontCloseFreeType(void) {
+	size_t opened = --libraryOpen;
+	if (opened == 0) {
+		FT_Done_FreeType(library);
 	}
+}
 
+static struct mFont* _mFontOpenFace(FT_Face face) {
 	FT_Stroker stroker;
 	if (FT_Stroker_New(library, &stroker)) {
 		FT_Done_Face(face);
@@ -65,15 +74,65 @@ struct mFont* mFontOpen(const char* path) {
 	return font;
 }
 
+struct mFont* mFontOpen(const char* path) {
+	if (!_mFontOpenFreeType()) {
+		return NULL;
+	}
+
+	FT_Face face;
+	if (FT_New_Face(library, path, 0, &face)) {
+		_mFontCloseFreeType();
+		return NULL;
+	}
+
+	struct mFont* font = _mFontOpenFace(face);
+	if (!font) {
+		_mFontCloseFreeType();
+		return NULL;
+	}
+
+	return font;
+}
+
+struct mFont* mFontOpenVF(struct VFile* vf) {
+	if (!_mFontOpenFreeType()) {
+		return NULL;
+	}
+
+	size_t size = vf->size(vf);
+	void* buffer = vf->map(vf, size, MAP_READ);
+	if (!buffer) {
+		_mFontCloseFreeType();
+		return NULL;
+	}
+
+	FT_Face face;
+	if (FT_New_Memory_Face(library, buffer, size, 0, &face)) {
+		_mFontCloseFreeType();
+		return NULL;
+	}
+
+	struct mFont* font = _mFontOpenFace(face);
+	if (!font) {
+		_mFontCloseFreeType();
+		return NULL;
+	}
+
+	font->vf = vf;
+	font->buffer = buffer;
+	font->size = size;
+	return font;
+}
+
 void mFontDestroy(struct mFont* font) {
 	FT_Done_Face(font->face);
 	FT_Stroker_Done(font->stroker);
-	free(font);
-
-	size_t opened = --libraryOpen;
-	if (opened == 0) {
-		FT_Done_FreeType(library);
+	if (font->vf) {
+		font->vf->unmap(font->vf, font->buffer, font->size);
+		font->vf->close(font->vf);
 	}
+	free(font);
+	_mFontCloseFreeType();
 }
 
 unsigned mFontSize(const struct mFont* font) {

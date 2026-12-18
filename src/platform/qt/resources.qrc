@@ -7,6 +7,7 @@
   <file>../../../res/keymap.qpic</file>
   <file>../../../res/patrons.txt</file>
   <file>../../../res/no-cam.png</file>
+  <file alias="font.ttf">../../../res/fceux.ttf</file>
   <file>../../../res/gb-icon-256.png</file>
   <file>../../../res/gb-icon-128.png</file>
   <file>../../../res/gb-icon-32.png</file>

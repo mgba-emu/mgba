@@ -77,7 +77,7 @@ CoreController::CoreController(mCore* core, QObject* parent)
 			break;
 		}
 
-		controller->updateFastForward();
+		controller->updateFastForward(false);
 
 		if (controller->m_multiplayer) {
 			controller->m_multiplayer->attachGame(controller);
@@ -349,7 +349,7 @@ void CoreController::loadConfig(ConfigController* config) {
 	m_threadContext.core->setVideoBuffer(m_threadContext.core, reinterpret_cast<mColor*>(m_activeBuffer.data()), sizeAfter.width());
 
 	if (hasStarted()) {
-		updateFastForward();
+		updateFastForward(false);
 		mCoreThreadRewindParamsChanged(&m_threadContext);
 	}
 #ifdef M_CORE_GB
@@ -579,13 +579,14 @@ void CoreController::setAIControl(bool enabled) {
 	QMutexLocker locker(&m_actionMutex);
 	m_aiGameplay.cancel();
 	m_aiStateAction.cancel("control_changed");
+	const float previousSpeed = controlledSpeed();
 	m_aiControl = enabled;
 	if (enabled) m_aiGameState.identify(m_threadContext.core);
 	m_aiKeys = 0;
 	// Remove AI input before restoring the ordinary script/input path.
 	m_threadContext.core->setKeys(m_threadContext.core, m_humanKeys);
 	updateKeys();
-	updateFastForward();
+	updateFastForward(previousSpeed != controlledSpeed());
 	emit fastForwardChanged(m_fastForward || m_fastForwardForced || controlledSpeed() != 1);
 	emit aiControlChanged(enabled);
 }
@@ -613,9 +614,10 @@ void CoreController::setMobileSpeed(int multiplier) {
 		return;
 	}
 	Interrupter interrupter(this);
+	const float previousSpeed = controlledSpeed();
 	m_mobileSpeed = multiplier;
 	if (hasStarted() && !mCoreThreadHasExited(&m_threadContext)) {
-		updateFastForward();
+		updateFastForward(previousSpeed != controlledSpeed());
 	}
 	emit fastForwardChanged(m_fastForward || m_fastForwardForced || controlledSpeed() != 1);
 }
@@ -631,8 +633,11 @@ void CoreController::cancelAIAction() {
 
 void CoreController::setAISpeed(float multiplier) {
 	Interrupter interrupter(this);
+	const float previousSpeed = controlledSpeed();
 	m_aiSpeed = multiplier;
-	if (hasStarted() && !mCoreThreadHasExited(&m_threadContext)) updateFastForward();
+	if (hasStarted() && !mCoreThreadHasExited(&m_threadContext)) {
+		updateFastForward(previousSpeed != controlledSpeed());
+	}
 	emit fastForwardChanged(m_fastForward || m_fastForwardForced || controlledSpeed() != 1);
 }
 
@@ -737,7 +742,7 @@ void CoreController::setFastForward(bool enable) {
 		return;
 	}
 	m_fastForward = enable;
-	updateFastForward();
+	updateFastForward(true);
 	emit fastForwardChanged(enable);
 }
 
@@ -746,7 +751,7 @@ void CoreController::forceFastForward(bool enable) {
 		return;
 	}
 	m_fastForwardForced = enable;
-	updateFastForward();
+	updateFastForward(true);
 	emit fastForwardChanged(enable || m_fastForward);
 }
 
@@ -1515,7 +1520,7 @@ float CoreController::controlledSpeed() const {
 	return m_aiControl ? m_aiSpeed : 1.f;
 }
 
-void CoreController::updateFastForward() {
+void CoreController::updateFastForward(bool isChange) {
 	const float speed = controlledSpeed();
 	// If we have "Fast forward" checked in the menu (m_fastForwardForced)
 	// or are holding the fast forward button (m_fastForward):
@@ -1557,6 +1562,13 @@ void CoreController::updateFastForward() {
 		mCoreConfigGetBoolValue(&m_threadContext.core->config, "mute", &m_threadContext.core->opts.mute);
 		m_threadContext.impl->sync.fpsTarget = m_fpsTarget;
 		setSync(true);
+
+		// Flush backed up audio samples
+		if (isChange) {
+			mCoreSyncLockAudio(&m_threadContext.impl->sync);
+			mAudioBufferClear(m_threadContext.core->getAudioBuffer(m_threadContext.core));
+			mCoreSyncUnlockAudio(&m_threadContext.impl->sync);
+		}
 	}
 
 	m_threadContext.core->reloadConfigOption(m_threadContext.core, NULL, NULL);

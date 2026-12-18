@@ -38,7 +38,7 @@ echo To pair an iPhone, connect it to Tailscale and click Pair iPhone on the PC.
 echo Scan the QR code, or click Copy Link below the code and open the link on your phone.
 echo Tap Auto Play on the phone to let a local Ollama model play (default), or Stop Auto Play to stop.
 echo Local Auto Play needs Ollama (ollama pull qwen3-vl:8b-instruct). Codex/Pi models still need their CLIs and sign-in.
-echo Tap Speed beside Pause to change speed while playing. Settings adjusts layout, Auto Play, video and buttons.
+echo Tap Speed beside Pause to change speed while playing. Choose PC speed to return control to the desktop. Settings adjusts layout, Auto Play, video and buttons.
 echo Settings on the PC is one page: Willow options first, then the emulator; use the sidebar or Ctrl+F to find a setting.
 echo Willow checks the PC connection to Tailscale before showing the QR code. Phone access stays inside your Tailscale tailnet, and Reset access requires a new pairing link.
 echo Auto video tries NVIDIA NVENC HEVC when the browser supports it, with H.264 and PNG fallbacks.

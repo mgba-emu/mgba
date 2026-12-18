@@ -94,6 +94,20 @@ for (const [name, renderer, scale, width, height, background] of [
       assert.ok(library.current_id);
       assert.equal(library.games.find(game => game.title === 'fixture')?.id, library.current_id);
       await bridge.request('mobile_connect', { game_id: session.game_id });
+      // Exercise the transition back to normal speed with the audio thread running.
+      if (name === 'software') {
+        for (const multiplier of [4, 1, 0]) {
+          const result = await bridge.request('mobile_speed', { multiplier });
+          assert.equal(result.speed, multiplier);
+          const before = await bridge.request('session');
+          let current = before;
+          for (let i = 0; i < 20 && current.frame === before.frame; ++i) {
+            await delay(25);
+            current = await bridge.request('session');
+          }
+          assert.ok(current.frame > before.frame, `Emulation stalled at speed ${multiplier}`);
+        }
+      }
       const saved = await bridge.request('mobile_timeline', { operation: 'manual' });
       assert.match(saved.entries[0].name, /^\d{13}-manual$/);
       const restored = await bridge.request('mobile_timeline', { operation: 'restore', name: saved.entries[0].name });

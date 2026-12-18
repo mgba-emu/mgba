@@ -286,7 +286,7 @@ private:
 
 	void updatePlayerSave();
 
-	void updateFastForward();
+	void updateFastForward(bool isChange);
 	float controlledSpeed() const;
 
 	void updateROMInfo();

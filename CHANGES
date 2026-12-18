@@ -26,10 +26,12 @@ Emulation fixes:
  - ARM: cmn/cmp/teq/tst pc shouldn't flush the pipeline
  - ARM: Remove erroneous SMLAL(S) decodings (fixes mgba.io/i/3544)
  - ARM: Fix LDRT/STRT register-index addressing (fixes mgba.io/i/3586)
+ - ARM: Fix CMN/CMP/TEQ/TST operation on PC in modes with SPSR
  - GB MBC: Fix MBC3 SRAM enable writes other than 0 and A
  - GB Memory: Initialize HRAM when skipping BIOS in GBC mode (fixes mgba.io/i/3420)
  - GB Memory: Fix initial WRAM pattern when skipping BIOS in GBC mode (fixes mgba.io/i/2704)
  - GB Serialize: Add missing Pocket Cam state to savestates
+ - GB Timer: Fix loading TIMA period from savestates
  - GB Video: Implement DMG-style sprite ordering
  - GB Video: Fix window enable edge case (fixes mgba.io/i/2640)
  - GBA: Unhandled bkpt should be treated as an undefined exception
@@ -37,6 +39,7 @@ Emulation fixes:
  - GBA DMA: DMA addresses should be masked to "wrap" around the address space
  - GBA DMA: Fix invalid DMA latching behavior (fixes mgba.io/i/2105)
  - GBA DMA: Fix DMA count latching behavior (fixes mgba.io/i/3619)
+ - GBA DMA: Fix loading audio DMA mid-execution (fixes mgba.io/i/3934)
  - GBA Serialize: Fix some minor save state edge cases
  - GBA Video: Disable BG target 1 blending when OBJ blending (fixes mgba.io/i/2722)
  - GBA Video: Improve emulation of window start/end conditions (fixes mgba.io/i/1945)
@@ -70,6 +73,7 @@ Other fixes:
  - Qt: Fix fast forward toggling showing as still on after loading new game
  - Qt: Fix audio channel/video layer menus not being cleared on unload
  - Qt: Add fallback audio processor if init fails (fixes mgba.io/i/280)
+ - Qt: Ensure SDL event queue doesn't fill up (fixes mgba.io/i/3945)
  - Scripting: Unset old callbacks when detaching emulator core
  - SDL: Use SDL_PumpEvents to ensure hotplug events are caught (fixes mgba.io/i/3406)
  - SDL: Fix controllers getting duplicated

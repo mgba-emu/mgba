@@ -68,7 +68,7 @@ public:
 
 	void argumentsPassed();
 
-	void resizeFrame(const QSize& size);
+	void resizeFrame(const QSize& size, bool force = false);
 
 	void updateMultiplayerStatus(bool canOpenAnother);
 	void updateMultiplayerActive(bool active);
@@ -200,6 +200,8 @@ private:
 	void updateMRU();
 
 	void ensureScripting();
+
+	void setFrameSize(int scale);
 	void recalculateFrameSize(const QSize&);
 
 	template <typename T, typename... A> std::function<void()> openTView(A... arg);
@@ -224,7 +226,8 @@ private:
 	QString m_aiObjective;
 	QSize m_initialSize;
 	QSize m_savedSize;
-	int m_savedScale = -1;
+	QSize m_frameSize;
+	int m_frameScale = -1;
 
 	// TODO: Move these to a new class
 	ActionMapper m_actions;

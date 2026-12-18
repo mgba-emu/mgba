@@ -123,7 +123,7 @@ uint8_t GBTimerUpdateTAC(struct GBTimer* timer, GBRegisterTAC tac) {
 void GBTimerSerialize(const struct GBTimer* timer, struct GBSerializedState* state) {
 	STORE_32LE(timer->nextDiv, 0, &state->timer.nextDiv);
 	STORE_32LE(timer->internalDiv, 0, &state->timer.internalDiv);
-	STORE_32LE(timer->timaPeriod, 0, &state->timer.timaPeriod);
+	state->timer.timaPeriod = timer->timaPeriod;
 	STORE_32LE(timer->event.when - mTimingCurrentTime(&timer->p->timing), 0, &state->timer.nextEvent);
 	STORE_32LE(timer->irq.when - mTimingCurrentTime(&timer->p->timing), 0, &state->timer.nextIRQ);
 	GBSerializedTimerFlags flags = GBSerializedTimerFlagsSetIrqPending(0, mTimingIsScheduled(&timer->p->timing, &timer->irq));
@@ -133,7 +133,7 @@ void GBTimerSerialize(const struct GBTimer* timer, struct GBSerializedState* sta
 void GBTimerDeserialize(struct GBTimer* timer, const struct GBSerializedState* state) {
 	LOAD_32LE(timer->nextDiv, 0, &state->timer.nextDiv);
 	LOAD_32LE(timer->internalDiv, 0, &state->timer.internalDiv);
-	LOAD_32LE(timer->timaPeriod, 0, &state->timer.timaPeriod);
+	timer->timaPeriod = state->timer.timaPeriod;
 
 	uint32_t when;
 	LOAD_32LE(when, 0, &state->timer.nextEvent);
