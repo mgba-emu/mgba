@@ -35,8 +35,20 @@ struct GBLinkBridge {
 	bool gbArmed;       // the GB is armed and waiting for the GBA to clock it
 	uint32_t gbaCount;  // completed GBA transfers
 	uint32_t gbCount;   // completed GB transfers
+	uint32_t gbTime;    // GB timing clock snapshot, updated by the GB side
+	uint32_t lastExchangeGbTime;
+	bool exchangeSeen;
 	Mutex mutex;
 };
+
+// Minimum GB-emulated cycles between two armed exchanges.  Crystal's serial
+// ISR only copies the next byte into SB; the GB main loop still has to wake,
+// consume the previous byte from hSerialReceive and prepare the next one.  If
+// the two cores run at different host speeds inside a frame the GBA can clock
+// twice before the GB main loop runs, overwriting hSerialReceive and shifting
+// the received block.  1536 cycles (~0.37 ms) is well above that latency and
+// still allows ~2700 bytes/s.
+#define GBLINK_MIN_GB_CYCLES 1536u
 
 struct GBASIOGBLinkDriver {
 	struct GBASIODriver d;
@@ -76,6 +88,15 @@ static inline void GBLinkBridgeReset(struct GBLinkBridge* bridge) {
 	bridge->gbArmed = false;
 	bridge->gbaCount = 0;
 	bridge->gbCount = 0;
+	bridge->gbTime = 0;
+	bridge->lastExchangeGbTime = 0;
+	bridge->exchangeSeen = false;
+	MutexUnlock(&bridge->mutex);
+}
+
+static inline void GBLinkBridgeSetGbTime(struct GBLinkBridge* bridge, uint32_t time) {
+	MutexLock(&bridge->mutex);
+	bridge->gbTime = time;
 	MutexUnlock(&bridge->mutex);
 }
 
@@ -120,6 +141,16 @@ static inline uint32_t GBLinkBridgeGbCount(struct GBLinkBridge* bridge) {
 	return count;
 }
 
+// Publish the byte the GBA currently presents on SO, even before the first
+// transfer completes.  A GB that probes the cable as clock master samples this
+// latch, so a GBA that has just entered link mode is visible immediately
+// instead of only after it happens to catch a GB arming window.
+static inline void GBLinkBridgeSetGbaLatch(struct GBLinkBridge* bridge, uint8_t byte) {
+	MutexLock(&bridge->mutex);
+	bridge->gbaLatch = byte;
+	MutexUnlock(&bridge->mutex);
+}
+
 static inline uint8_t GBLinkBridgeGbaLatch(struct GBLinkBridge* bridge) {
 	uint8_t byte;
 	MutexLock(&bridge->mutex);
@@ -156,7 +187,11 @@ static inline uint8_t GBLinkBridgeGbSb(struct GBLinkBridge* bridge) {
 static inline void GBLinkBridgeGbaExchange(struct GBLinkBridge* bridge, uint8_t out, uint8_t* in) {
 	MutexLock(&bridge->mutex);
 	bridge->gbaLatch = out;
-	if (bridge->gbArmed) {
+	bool ready = bridge->gbArmed && (!bridge->exchangeSeen
+		|| (uint32_t) (bridge->gbTime - bridge->lastExchangeGbTime) >= GBLINK_MIN_GB_CYCLES);
+	if (ready) {
+		bridge->exchangeSeen = true;
+		bridge->lastExchangeGbTime = bridge->gbTime;
 		bridge->gbaData = out;
 		*in = bridge->gbSb;
 		bridge->gbArmed = false;

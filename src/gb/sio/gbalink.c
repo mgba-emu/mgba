@@ -62,6 +62,10 @@ static void _gbGBLinkPoll(struct mTiming* timing, void* context, uint32_t cycles
 	if (!link->waiting || !link->d.p) {
 		return;
 	}
+	struct GB* gb = link->d.p->p;
+	if (gb) {
+		GBLinkBridgeSetGbTime(link->bridge, mTimingCurrentTime(&gb->timing));
+	}
 	if (GBLinkBridgeGbFinish(link->bridge, link->waitForGba, &received)) {
 		_gbGBLinkComplete(link, received);
 		return;
@@ -117,19 +121,25 @@ static uint8_t _gbGBLinkWriteSC(struct GBSIODriver* driver, uint8_t value) {
 	}
 
 	if (enabled && GBRegisterSCIsShiftClock(value)) {
-		// The GB is acting as the clock master (Cable Club discovery probe):
-		// it has just written its establishment byte to SB and clocked it.
-		// Present that byte to the GBA too, so a GBA that is already past the
-		// receptionist notices that the GB restarted the link.
+		// The GB is acting as the clock master (Cable Club discovery probe).
+		// It clocks its own byte and samples whatever the GBA last presented
+		// on SO.  Complete it locally, then leave the probe byte pending for
+		// the GBA's next clock (which runs at its own cadence).  It is not a
+		// slave wait: the GB must not wait for the GBA to finish this
+		// transfer, so only the byte is offered and the completion IRQ has
+		// already happened.  A GBA past discovery sees 0x01/0x02 here and a
+		// GBA still discovering sees the probe on its next slot.
+		GBLinkBridgeSetGbTime(link->bridge, mTimingCurrentTime(&gb->timing));
 		mLOG(GB_SIO, DEBUG, "GBLink GB probe sc=%02X sb=%02X", value, link->sb);
 		mTimingDeschedule(&gb->timing, &sio->event);
+		_gbGBLinkComplete(link, GBLinkBridgeGbaLatch(link->bridge));
 		GBLinkBridgeSetGbSb(link->bridge, link->sb);
 		GBLinkBridgeArm(link->bridge, true);
-		_gbGBLinkComplete(link, GBLinkBridgeGbaLatch(link->bridge));
 	} else if (enabled) {
 		// The GB is the external-clock slave: arm and wait for the GBA.
 		mTimingDeschedule(&gb->timing, &sio->event);
 		sio->remainingBits = 0;
+		GBLinkBridgeSetGbTime(link->bridge, mTimingCurrentTime(&gb->timing));
 		link->waitForGba = GBLinkBridgeArmWithCount(link->bridge, link->sb) + 1;
 		link->waited = 0;
 		link->waiting = true;

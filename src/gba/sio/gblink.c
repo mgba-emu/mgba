@@ -95,6 +95,10 @@ static bool _gbaGBLinkStart(struct GBASIODriver* d) {
 	struct GBASIOGBLinkDriver* driver = (struct GBASIOGBLinkDriver*) d;
 	struct GBA* gba = d->p->p;
 	driver->started = true;
+	// The byte on SO is valid as soon as the transfer is armed.  A GB master
+	// probe (Crystal's WaitForLinkedFriend) reads this latch without needing
+	// the GBA to clock a full transfer first.
+	GBLinkBridgeSetGbaLatch(driver->bridge, gba->memory.io[GBA_REG(SIODATA8)]);
 	if (!mTimingIsScheduled(&gba->timing, &driver->event)) {
 		mTimingSchedule(&gba->timing, &driver->event, GBA_GB_LINK_CYCLES);
 	}

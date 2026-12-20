@@ -38,6 +38,7 @@ public:
 
 	bool attachGame(CoreController*);
 	void detachGame(CoreController*);
+	void frameSync(CoreController*);
 
 	int attached();
 	int playerId(CoreController*) const;
@@ -94,6 +95,11 @@ private:
 	mPlatform m_platform = mPLATFORM_NONE;
 	struct GBLinkBridge m_gbBridge;
 	bool m_gbBridgeActive = false;
+	Mutex m_bridgeFrameMutex;
+	Condition m_bridgeFrameCond;
+	uint64_t m_bridgeFrameCount[2] = {0, 0};
+	CoreController* m_bridgeFrameController[2] = {nullptr, nullptr};
+	bool m_bridgeFrameSync = false;
 	int m_nextPid = 0;
 	int m_claimedIds = 0;
 	QHash<int, Player> m_pids;

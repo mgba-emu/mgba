@@ -123,6 +123,9 @@ CoreController::CoreController(mCore* core, QObject* parent)
 		++controller->m_autosaveCounter;
 
 		controller->finishFrame();
+		if (controller->m_multiplayer) {
+			controller->m_multiplayer->frameSync(controller);
+		}
 	};
 
 	m_threadContext.cleanCallback = [](mCoreThread* context) {

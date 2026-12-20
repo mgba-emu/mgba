@@ -66,6 +66,8 @@ bool MultiplayerController::Player::operator<(const MultiplayerController::Playe
 
 MultiplayerController::MultiplayerController() {
 	GBLinkBridgeInit(&m_gbBridge);
+	MutexInit(&m_bridgeFrameMutex);
+	ConditionInit(&m_bridgeFrameCond);
 	mLockstepInit(&m_lockstep);
 	m_lockstep.context = this;
 	m_lockstep.lock = [](mLockstep* lockstep) {
@@ -206,6 +208,8 @@ MultiplayerController::MultiplayerController() {
 
 MultiplayerController::~MultiplayerController() {
 	GBLinkBridgeDeinit(&m_gbBridge);
+	ConditionDeinit(&m_bridgeFrameCond);
+	MutexDeinit(&m_bridgeFrameMutex);
 	mLockstepDeinit(&m_lockstep);
 	if (m_platform == mPLATFORM_GBA) {
 		GBASIOLockstepCoordinatorDeinit(&m_gbaCoordinator);
@@ -366,10 +370,54 @@ bool MultiplayerController::attachGame(CoreController* controller) {
 	return true;
 }
 
+// Keeps the two independently-threaded cores at the same emulated frame so
+// neither runs ahead and sleeps in an audio buffer burst while the other
+// needs its serial interrupt serviced.  The GBA<->GB bridge then sees the GB
+// run concurrently with the GBA's serial burst instead of once per audio
+// buffer, which is what made every byte take several frames.
+void MultiplayerController::frameSync(CoreController* controller) {
+	MutexLock(&m_bridgeFrameMutex);
+	if (!m_gbBridgeActive || !m_bridgeFrameSync) {
+		MutexUnlock(&m_bridgeFrameMutex);
+		return;
+	}
+	int role;
+	switch (controller->platform()) {
+#ifdef M_CORE_GBA
+	case mPLATFORM_GBA:
+		role = 0;
+		break;
+#endif
+#ifdef M_CORE_GB
+	case mPLATFORM_GB:
+		role = 1;
+		break;
+#endif
+	default:
+		MutexUnlock(&m_bridgeFrameMutex);
+		return;
+	}
+	uint64_t target = ++m_bridgeFrameCount[role];
+	ConditionWake(&m_bridgeFrameCond);
+	CoreController* other = m_bridgeFrameController[1 - role];
+	if (other && other != controller) {
+		int waited = 0;
+		while (m_bridgeFrameSync && m_bridgeFrameCount[1 - role] < target) {
+			if (other->isPaused() || waited >= 200) {
+				break;
+			}
+			ConditionWaitTimed(&m_bridgeFrameCond, &m_bridgeFrameMutex, 5);
+			waited += 5;
+		}
+	}
+	MutexUnlock(&m_bridgeFrameMutex);
+}
+
 void MultiplayerController::attachBridgeDrivers() {
 	// A new session starts with a clean cable: the counters and the pending
 	// byte of the other side are dropped.
 	GBLinkBridgeReset(&m_gbBridge);
+	CoreController* controllers[2] = {nullptr, nullptr};
 	for (auto pid : m_players) {
 		Player& p = m_pids.find(pid).value();
 		struct mCore* core = p.controller->thread()->core;
@@ -379,6 +427,7 @@ void MultiplayerController::attachBridgeDrivers() {
 		switch (p.controller->platform()) {
 #ifdef M_CORE_GBA
 		case mPLATFORM_GBA: {
+			controllers[0] = p.controller;
 			if (p.node.gba) {
 				if (p.attached) {
 					GBA* gba = static_cast<GBA*>(core->board);
@@ -402,6 +451,7 @@ void MultiplayerController::attachBridgeDrivers() {
 #endif
 #ifdef M_CORE_GB
 		case mPLATFORM_GB: {
+			controllers[1] = p.controller;
 			GB* gb = static_cast<GB*>(core->board);
 			if (p.node.gb) {
 				GBSIOLockstepNode* node = reinterpret_cast<GBSIOLockstepNode*>(gb->sio.driver);
@@ -425,9 +475,23 @@ void MultiplayerController::attachBridgeDrivers() {
 			break;
 		}
 	}
+	MutexLock(&m_bridgeFrameMutex);
+	m_bridgeFrameController[0] = controllers[0];
+	m_bridgeFrameController[1] = controllers[1];
+	m_bridgeFrameCount[0] = 0;
+	m_bridgeFrameCount[1] = 0;
+	m_bridgeFrameSync = controllers[0] && controllers[1];
+	ConditionWake(&m_bridgeFrameCond);
+	MutexUnlock(&m_bridgeFrameMutex);
 }
 
 void MultiplayerController::detachBridgeDrivers() {
+	MutexLock(&m_bridgeFrameMutex);
+	m_bridgeFrameSync = false;
+	m_bridgeFrameController[0] = nullptr;
+	m_bridgeFrameController[1] = nullptr;
+	ConditionWake(&m_bridgeFrameCond);
+	MutexUnlock(&m_bridgeFrameMutex);
 	for (auto pid : m_players) {
 		Player& p = m_pids.find(pid).value();
 		struct mCore* core = p.controller->thread()->core;
