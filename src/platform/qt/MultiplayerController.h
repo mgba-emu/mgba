@@ -75,11 +75,23 @@ private:
 		int pid;
 	};
 
+	enum LinkMode {
+		LINK_NONE,
+		LINK_GBA_LOCKSTEP,
+		LINK_GB_LOCKSTEP,
+		LINK_BRIDGE
+	};
+
 	Player* player(int id);
 	const Player* player(int id) const;
 	void fixOrder();
-	void attachBridgeDrivers();
-	void detachBridgeDrivers();
+	void refreshPlayerOrder();
+	int countPlatform(mPlatform platform) const;
+	LinkMode computeLinkModeCounts(int gba, int gb) const;
+	void teardownAllLinkDrivers();
+	void teardownPlayerDriver(Player& p);
+	void setupLinkDrivers();
+	void clearBridgeFrameSync();
 
 	union {
 		mLockstep m_lockstep;
@@ -90,9 +102,10 @@ private:
 
 #ifdef M_CORE_GBA
 	GBASIOLockstepCoordinator m_gbaCoordinator;
+	bool m_gbaCoordinatorInited = false;
 #endif
 
-	mPlatform m_platform = mPLATFORM_NONE;
+	LinkMode m_linkMode = LINK_NONE;
 	struct GBLinkBridge m_gbBridge;
 	bool m_gbBridgeActive = false;
 	Mutex m_bridgeFrameMutex;
