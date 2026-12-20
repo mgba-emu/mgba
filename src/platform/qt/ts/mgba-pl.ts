@@ -150,12 +150,12 @@ Rozmiar pobierania: %3</translation>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="67"/>
         <source>Update failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Przerwano aktualizację</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="68"/>
         <source>Unable to locate executable for updating.</source>
-        <translation type="unfinished"></translation>
+        <translation>Nie można znaleźć pliku exe do zaktualizowania</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="106"/>
@@ -3463,22 +3463,22 @@ Rozmiar pobierania: %3</translation>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="68"/>
         <source>Data read</source>
-        <translation type="unfinished"></translation>
+        <translation>Odczyt danych</translation>
     </message>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="70"/>
         <source>Data written</source>
-        <translation type="unfinished"></translation>
+        <translation>Zapis danych</translation>
     </message>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="72"/>
         <source>Code executed</source>
-        <translation type="unfinished"></translation>
+        <translation>Wykonany kod</translation>
     </message>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="74"/>
         <source>Code aborted</source>
-        <translation type="unfinished"></translation>
+        <translation>Kod odwołany</translation>
     </message>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="76"/>
@@ -3518,7 +3518,7 @@ Rozmiar pobierania: %3</translation>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="102"/>
         <source>Compressed data</source>
-        <translation type="unfinished"></translation>
+        <translation>Skompresowane dane</translation>
     </message>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="104"/>
@@ -3543,17 +3543,17 @@ Rozmiar pobierania: %3</translation>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="112"/>
         <source>Invalid instruction</source>
-        <translation type="unfinished"></translation>
+        <translation>Błędna instrukcja</translation>
     </message>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="114"/>
         <source>Invalid read</source>
-        <translation type="unfinished"></translation>
+        <translation>Błędny odczyt</translation>
     </message>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="116"/>
         <source>Invalid write</source>
-        <translation type="unfinished"></translation>
+        <translation>Błędny zapis</translation>
     </message>
     <message>
         <location filename="../MemoryAccessLogModel.cpp" line="118"/>

@@ -532,8 +532,14 @@ void mCoreLoadELFSymbols(struct mDebuggerSymbols* symbols, struct ELF* elf) {
 	size_t symIndex = ELFFindSection(elf, ".symtab");
 	size_t names = ELFFindSection(elf, ".strtab");
 	Elf32_Shdr* symHeader = ELFGetSectionHeader(elf, symIndex);
-	char* bytes = ELFBytes(elf, NULL);
-
+	if (!symHeader) {
+		return;
+	}
+	size_t size;
+	char* bytes = ELFBytes(elf, &size);
+	if (size <= symHeader->sh_offset || size <= symHeader->sh_size || size <= symHeader->sh_offset + symHeader->sh_size) {
+		return;
+	}
 	Elf32_Sym* syms = (Elf32_Sym*) &bytes[symHeader->sh_offset];
 	size_t i;
 	for (i = 0; i * sizeof(*syms) < symHeader->sh_size; ++i) {
@@ -541,6 +547,9 @@ void mCoreLoadELFSymbols(struct mDebuggerSymbols* symbols, struct ELF* elf) {
 			continue;
 		}
 		const char* name = ELFGetString(elf, names, syms[i].st_name);
+		if (!name) {
+			continue;
+		}
 		if (name[0] == '$') {
 			continue;
 		}

@@ -1157,16 +1157,19 @@ void PainterGL::setBackgroundImage(const QImage& image) {
 		makeCurrent();
 	}
 
-	m_backend->setImageSize(m_backend, VIDEO_LAYER_BACKGROUND, image.width(), image.height());
-	recenterLayers();
 
 	if (!image.isNull()) {
 		m_background = image.convertToFormat(QImage::Format_RGB32);
 		m_background = m_background.rgbSwapped();
+		m_backend->setImageSize(m_backend, VIDEO_LAYER_BACKGROUND, image.width(), image.height());
 		m_backend->setImage(m_backend, VIDEO_LAYER_BACKGROUND, m_background.constBits());
 	} else {
+		mRectangle frame = {0, 0, 0, 0};
+		m_backend->setImageSize(m_backend, VIDEO_LAYER_BACKGROUND, 0, 0);
+		m_backend->setLayerDimensions(m_backend, VIDEO_LAYER_BACKGROUND, &frame);
 		m_background = QImage();
 	}
+	recenterLayers();
 	cacheContentSize();
 
 	if (!m_started) {

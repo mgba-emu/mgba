@@ -72,6 +72,12 @@ public:
 	mRotationSource* rotationSource() override;
 
 private:
+#if SDL_VERSION_ATLEAST(3, 0, 0)
+	static bool eventFilter(void* userdata, SDL_Event* event);
+#else
+	static int eventFilter(void* userdata, SDL_Event* event);
+#endif
+
 	ConfigController* m_config = nullptr;
 	InputController* m_controller;
 	mSDLPlayer m_sdlPlayer{};

@@ -108,12 +108,13 @@ bool GBACheatAddGameSharkRaw(struct GBACheatSet* cheats, uint32_t op1, uint32_t 
 
 	if (cheats->incompleteCheat != COMPLETE) {
 		struct mCheat* incompleteCheat = mCheatListGetPointer(&cheats->d.list, cheats->incompleteCheat);
+		uint32_t operand = incompleteCheat->operand;
 		if (cheats->remainingAddresses > 0) {
 			cheat = mCheatListAppend(&cheats->d.list);
 			cheat->type = CHEAT_ASSIGN;
 			cheat->width = 4;
 			cheat->address = op1;
-			cheat->operand = incompleteCheat->operand;
+			cheat->operand = operand;
 			cheat->repeat = 1;
 			--cheats->remainingAddresses;
 		}
@@ -122,7 +123,7 @@ bool GBACheatAddGameSharkRaw(struct GBACheatSet* cheats, uint32_t op1, uint32_t 
 			cheat->type = CHEAT_ASSIGN;
 			cheat->width = 4;
 			cheat->address = op2;
-			cheat->operand = incompleteCheat->operand;
+			cheat->operand = operand;
 			cheat->repeat = 1;
 			--cheats->remainingAddresses;
 		}
