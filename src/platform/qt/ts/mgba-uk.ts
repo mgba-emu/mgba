@@ -6,27 +6,27 @@
     <message>
         <location filename="../library/LibraryModel.cpp" line="428"/>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Назва</translation>
     </message>
     <message>
         <location filename="../library/LibraryModel.cpp" line="430"/>
         <source>Location</source>
-        <translation type="unfinished"></translation>
+        <translation>Розташування</translation>
     </message>
     <message>
         <location filename="../library/LibraryModel.cpp" line="432"/>
         <source>Platform</source>
-        <translation type="unfinished"></translation>
+        <translation>Платформа</translation>
     </message>
     <message>
         <location filename="../library/LibraryModel.cpp" line="434"/>
         <source>Size</source>
-        <translation type="unfinished"></translation>
+        <translation>Розмір</translation>
     </message>
     <message>
         <location filename="../library/LibraryModel.cpp" line="436"/>
         <source>CRC32</source>
-        <translation type="unfinished"></translation>
+        <translation>CRC32</translation>
     </message>
 </context>
 <context>
@@ -34,17 +34,17 @@
     <message>
         <location filename="../utils.cpp" line="109"/>
         <source>Game Boy Advance ROMs (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>Game Boy Advance ROMs (%1)</translation>
     </message>
     <message>
         <location filename="../utils.cpp" line="135"/>
         <source>Game Boy ROMs (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Game Boy ROMs (%1)</translation>
     </message>
     <message>
         <location filename="../utils.cpp" line="140"/>
         <source>All ROMs (%1)</source>
-        <translation type="unfinished"></translation>
+        <translation>Усі ROMs (%1)</translation>
     </message>
     <message>
         <location filename="../utils.cpp" line="142"/>
@@ -62,28 +62,29 @@
     <message>
         <location filename="../AboutScreen.ui" line="23"/>
         <source>&lt;a href=&quot;http://mgba.io/&quot;&gt;Website&lt;/a&gt; • &lt;a href=&quot;https://forums.mgba.io/&quot;&gt;Forums / Support&lt;/a&gt; • &lt;a href=&quot;https://patreon.com/mgba&quot;&gt;Donate&lt;/a&gt; • &lt;a href=&quot;https://github.com/mgba-emu/mgba/tree/{gitBranch}&quot;&gt;Source&lt;/a&gt;</source>
-        <translation type="unfinished">&lt;a href=&quot;http://mgba.io/&quot;&gt;Веб-сайт&lt;/a&gt; • &lt;a href=&quot;https://forums.mgba.io/&quot;&gt;Форуми / Підтримка&lt;/a&gt; • &lt;a href=&quot;https://patreon.com/mgba&quot;&gt;Донати&lt;/a&gt; • &lt;a href=&quot;https://github.com/mgba-emu/mgba/tree/{gitBranch}&quot;&gt;Код&lt;/a&gt;</translation>
+        <translation>&lt;a href=&quot;http://mgba.io/&quot;&gt;Веб-сайт&lt;/a&gt; • &lt;a href=&quot;https://forums.mgba.io/&quot;&gt;Форуми / Підтримка&lt;/a&gt; • &lt;a href=&quot;https://patreon.com/mgba&quot;&gt;Донати&lt;/a&gt; • &lt;a href=&quot;https://github.com/mgba-emu/mgba/tree/{gitBranch}&quot;&gt;Джерело&lt;/a&gt;</translation>
     </message>
     <message>
         <location filename="../AboutScreen.ui" line="41"/>
         <source>Branch: &lt;tt&gt;{gitBranch}&lt;/tt&gt;&lt;br/&gt;Revision: &lt;tt&gt;{gitCommit}&lt;/tt&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>Гілка: &lt;tt&gt;{gitBranch}&lt;/tt&gt;&lt;br/&gt;Ревізія: &lt;tt&gt;{gitCommit}&lt;/tt&gt;</translation>
     </message>
     <message>
         <location filename="../AboutScreen.ui" line="68"/>
         <source>{projectName} would like to thank the following patrons from Patreon:</source>
-        <translation type="unfinished"></translation>
+        <translation>{projectName} хоче подякувати таким патронам із Patreon:</translation>
     </message>
     <message>
         <location filename="../AboutScreen.ui" line="86"/>
         <source>© 2013 – {year} Jeffrey Pfau, licensed under the Mozilla Public License, version 2.0
 Game Boy Advance is a registered trademark of Nintendo Co., Ltd.</source>
-        <translation type="unfinished"></translation>
+        <translation>© 2013 – {year} Jeffrey Pfau, ліцензія Mozilla Public License, version 2.0
+Game Boy Advance зареєстрована торгова марка Nintendo Co., Ltd.</translation>
     </message>
     <message>
         <location filename="../AboutScreen.ui" line="177"/>
         <source>{projectName} is an open-source Game Boy Advance emulator</source>
-        <translation type="unfinished"></translation>
+        <translation>{projectName} це емулятор Game Boy Advance з відкритим кодом</translation>
     </message>
 </context>
 <context>
@@ -91,52 +92,57 @@ Game Boy Advance is a registered trademark of Nintendo Co., Ltd.</source>
     <message>
         <location filename="../ApplicationUpdatePrompt.ui" line="14"/>
         <source>An update is available</source>
-        <translation type="unfinished"></translation>
+        <translation>Доступне оновлення</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="27"/>
         <source>An update to %1 is available.
 </source>
-        <translation type="unfinished"></translation>
+        <translation>Доступне оновлення для %1.
+</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="43"/>
         <source>
 Do you want to download and install it now? You will need to restart the emulator when the download is complete.</source>
-        <translation type="unfinished"></translation>
+        <translation>
+Ви хочете завантажити та встановити зараз? Вам потрібно буде перезапустити емулятор після завершення завантаження.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="46"/>
         <source>
 Auto-update is not available on this platform. If you wish to update you will need to do it manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>
+Авто оновлення не доступне на цій платформі. Якщо ви хочете оновити, Вам потрібно зробити це самостійно.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="50"/>
         <source>Current version: %1
 New version: %2
 Download size: %3</source>
-        <translation type="unfinished"></translation>
+        <translation>Поточна версія: %1
+Нова версія: %2
+Розмір завантаження: %3</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="68"/>
         <source>Downloading update...</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантаження оновлення...</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="82"/>
         <source>Verifying download failed. Please update manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося перевірити завантаження. Будь ласка, оновіть вручну.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="86"/>
         <source>Downloading failed. Please update manually.</source>
-        <translation type="unfinished"></translation>
+        <translation>Помилка завантаження. Будь ласка оновіть вручну.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdatePrompt.cpp" line="88"/>
         <source>Downloading done. Press OK to restart %1 and install the update.</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантажено. Натисніть OK, щоб перезапустити %1 та встановити оновлення.</translation>
     </message>
 </context>
 <context>
@@ -144,32 +150,32 @@ Download size: %3</source>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="67"/>
         <source>Update failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Помилка оновлення</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="68"/>
         <source>Unable to locate executable for updating.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося знайти виконуваний файл для оновлення.</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="106"/>
         <source>Stable</source>
-        <translation type="unfinished"></translation>
+        <translation>Стабільна</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="109"/>
         <source>Development</source>
-        <translation type="unfinished"></translation>
+        <translation>В розробці</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="111"/>
         <source>Unknown</source>
-        <translation type="unfinished"></translation>
+        <translation>Невідомо</translation>
     </message>
     <message>
         <location filename="../ApplicationUpdater.cpp" line="257"/>
         <source>(None)</source>
-        <translation type="unfinished"></translation>
+        <translation>(Немає)</translation>
     </message>
 </context>
 <context>
@@ -177,12 +183,12 @@ Download size: %3</source>
     <message>
         <location filename="../ArchiveInspector.ui" line="14"/>
         <source>Open in archive...</source>
-        <translation type="unfinished"></translation>
+        <translation>Відкрити в архіві ...</translation>
     </message>
     <message>
         <location filename="../ArchiveInspector.ui" line="20"/>
         <source>Loading...</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантаження ...</translation>
     </message>
 </context>
 <context>
@@ -190,32 +196,32 @@ Download size: %3</source>
     <message>
         <location filename="../AssetTile.ui" line="41"/>
         <source>Tile #</source>
-        <translation type="unfinished"></translation>
+        <translation>Плитка №</translation>
     </message>
     <message>
         <location filename="../AssetTile.ui" line="65"/>
         <source>Palette #</source>
-        <translation type="unfinished"></translation>
+        <translation>Палітра №</translation>
     </message>
     <message>
         <location filename="../AssetTile.ui" line="89"/>
         <source>Address</source>
-        <translation type="unfinished"></translation>
+        <translation>Адреса</translation>
     </message>
     <message>
         <location filename="../AssetTile.ui" line="138"/>
         <source>Red</source>
-        <translation type="unfinished"></translation>
+        <translation>Червоний</translation>
     </message>
     <message>
         <location filename="../AssetTile.ui" line="145"/>
         <source>Green</source>
-        <translation type="unfinished"></translation>
+        <translation>Зелений</translation>
     </message>
     <message>
         <location filename="../AssetTile.ui" line="152"/>
         <source>Blue</source>
-        <translation type="unfinished"></translation>
+        <translation>Блакитний</translation>
     </message>
     <message>
         <location filename="../AssetTile.cpp" line="144"/>
@@ -230,17 +236,17 @@ Download size: %3</source>
     <message>
         <location filename="../AudioDevice.cpp" line="39"/>
         <source>Can&apos;t set format of context-less audio device</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдається встановити формат аудіопристрою без контексту</translation>
     </message>
     <message>
         <location filename="../AudioDevice.cpp" line="60"/>
         <source>Audio device is missing its core</source>
-        <translation type="unfinished"></translation>
+        <translation>У аудіопристрої відсутній основний компонент</translation>
     </message>
     <message>
         <location filename="../AudioDevice.cpp" line="90"/>
         <source>Writing data to read-only audio device</source>
-        <translation type="unfinished"></translation>
+        <translation>Запис даних на аудіопристрій, доступний лише для читання</translation>
     </message>
 </context>
 <context>
@@ -248,7 +254,7 @@ Download size: %3</source>
     <message>
         <location filename="../AudioProcessorDummy.cpp" line="31"/>
         <source>Can&apos;t start an audio processor without input</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдається запустити аудіопроцесор без вхідного сигналу</translation>
     </message>
 </context>
 <context>
@@ -256,12 +262,12 @@ Download size: %3</source>
     <message>
         <location filename="../AudioProcessorQt.cpp" line="50"/>
         <source>Can&apos;t start an audio processor without input</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдається запустити аудіопроцесор без вхідного сигналу</translation>
     </message>
     <message>
         <location filename="../AudioProcessorQt.cpp" line="75"/>
         <source>Audio outputting to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Звук відтворюється на %1</translation>
     </message>
 </context>
 <context>
@@ -269,7 +275,7 @@ Download size: %3</source>
     <message>
         <location filename="../AudioProcessorSDL.cpp" line="35"/>
         <source>Can&apos;t start an audio processor without input</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдається запустити аудіопроцесор без вхідного сигналу</translation>
     </message>
 </context>
 <context>
@@ -285,37 +291,37 @@ Download size: %3</source>
     <message>
         <location filename="../scripting/AutorunScriptView.ui" line="14"/>
         <source>Autorun scripts</source>
-        <translation type="unfinished"></translation>
+        <translation>Скрипти автозапуску</translation>
     </message>
     <message>
         <location filename="../scripting/AutorunScriptView.ui" line="20"/>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Додати</translation>
     </message>
     <message>
         <location filename="../scripting/AutorunScriptView.ui" line="30"/>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>Видалити</translation>
     </message>
     <message>
         <location filename="../scripting/AutorunScriptView.ui" line="53"/>
         <source>Move up</source>
-        <translation type="unfinished"></translation>
+        <translation>Вгору</translation>
     </message>
     <message>
         <location filename="../scripting/AutorunScriptView.ui" line="63"/>
         <source>Move down</source>
-        <translation type="unfinished"></translation>
+        <translation>Вниз</translation>
     </message>
     <message>
         <location filename="../scripting/AutorunScriptView.ui" line="73"/>
         <source>Run scripts when starting a game</source>
-        <translation type="unfinished"></translation>
+        <translation>Запускати скрипти під час запуску гри</translation>
     </message>
     <message>
         <location filename="../scripting/AutorunScriptView.cpp" line="29"/>
         <source>Select a script</source>
-        <translation type="unfinished"></translation>
+        <translation>Виберіть сценарій</translation>
     </message>
 </context>
 <context>
@@ -341,27 +347,27 @@ Download size: %3</source>
     <message>
         <location filename="../BattleChipView.ui" line="76"/>
         <source>Insert</source>
-        <translation type="unfinished"></translation>
+        <translation>Вставити</translation>
     </message>
     <message>
         <location filename="../BattleChipView.ui" line="87"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>Зберегти</translation>
     </message>
     <message>
         <location filename="../BattleChipView.ui" line="94"/>
         <source>Load</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантажити</translation>
     </message>
     <message>
         <location filename="../BattleChipView.ui" line="114"/>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Додати</translation>
     </message>
     <message>
         <location filename="../BattleChipView.ui" line="121"/>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>Видалити</translation>
     </message>
     <message>
         <location filename="../BattleChipView.ui" line="138"/>
@@ -371,12 +377,12 @@ Download size: %3</source>
     <message>
         <location filename="../BattleChipView.ui" line="180"/>
         <source>Inserted</source>
-        <translation type="unfinished"></translation>
+        <translation>Вставлено</translation>
     </message>
     <message>
         <location filename="../BattleChipView.ui" line="194"/>
         <source>Chip ID</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">ID чіпу</translation>
     </message>
     <message>
         <location filename="../BattleChipView.ui" line="207"/>
@@ -386,7 +392,7 @@ Download size: %3</source>
     <message>
         <location filename="../BattleChipView.ui" line="219"/>
         <source>Show advanced</source>
-        <translation type="unfinished"></translation>
+        <translation>Розширені налаштування</translation>
     </message>
     <message>
         <location filename="../BattleChipView.cpp" line="112"/>
@@ -420,7 +426,7 @@ Download size: %3</source>
     <message>
         <location filename="../CheatsModel.cpp" line="54"/>
         <source>(untitled)</source>
-        <translation type="unfinished"></translation>
+        <translation>(без назви)</translation>
     </message>
     <message>
         <location filename="../CheatsModel.cpp" line="212"/>
@@ -433,54 +439,54 @@ Download size: %3</source>
     <message>
         <location filename="../CheatsView.ui" line="14"/>
         <source>Cheats</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Чіт-коди</translation>
     </message>
     <message>
         <location filename="../CheatsView.ui" line="39"/>
         <source>Add New Code</source>
-        <translation type="unfinished"></translation>
+        <translation>Додати новий код</translation>
     </message>
     <message>
         <location filename="../CheatsView.ui" line="60"/>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>Видалити</translation>
     </message>
     <message>
         <location filename="../CheatsView.ui" line="93"/>
         <source>Add Lines</source>
-        <translation type="unfinished"></translation>
+        <translation>Додати лінії</translation>
     </message>
     <message>
         <location filename="../CheatsView.ui" line="100"/>
         <source>Code type</source>
-        <translation type="unfinished"></translation>
+        <translation>Тип коду</translation>
     </message>
     <message>
         <location filename="../CheatsView.ui" line="53"/>
         <source>Save</source>
-        <translation type="unfinished"></translation>
+        <translation>Зберегти</translation>
     </message>
     <message>
         <location filename="../CheatsView.ui" line="46"/>
         <source>Load</source>
-        <translation type="unfinished"></translation>
+        <translation>Завантажити</translation>
     </message>
     <message>
         <location filename="../CheatsView.ui" line="86"/>
         <source>Enter codes here...</source>
-        <translation type="unfinished"></translation>
+        <translation>Введіть коди тут ...</translation>
     </message>
     <message>
         <location filename="../CheatsView.cpp" line="50"/>
         <location filename="../CheatsView.cpp" line="58"/>
         <source>Autodetect (recommended)</source>
-        <translation type="unfinished"></translation>
+        <translation>Автовизначення (рекомендовано)</translation>
     </message>
     <message>
         <location filename="../CheatsView.cpp" line="88"/>
         <location filename="../CheatsView.cpp" line="95"/>
         <source>Select cheats file</source>
-        <translation type="unfinished"></translation>
+        <translation>Виберіть файл з чітами</translation>
     </message>
     <message>
         <location filename="../CheatsView.cpp" line="187"/>
@@ -504,12 +510,12 @@ Download size: %3</source>
     <message>
         <location filename="../CoreController.cpp" line="610"/>
         <source>Reset the game?</source>
-        <translation type="unfinished"></translation>
+        <translation>Перезавантажити гру?</translation>
     </message>
     <message>
         <location filename="../CoreController.cpp" line="611"/>
         <source>Most games will require a reset to load the new save. Do you want to reset now?</source>
-        <translation type="unfinished"></translation>
+        <translation>Для завантаження нового збереження більшості ігор знадобиться перезапуск. Бажаєте виконати перезапуск зараз?</translation>
     </message>
     <message>
         <location filename="../CoreController.cpp" line="829"/>
@@ -547,7 +553,7 @@ Download size: %3</source>
     <message>
         <location filename="../CoreManager.cpp" line="105"/>
         <source>Temporary file loaded</source>
-        <translation type="unfinished"></translation>
+        <translation>Тимчасовий файл завантажено</translation>
     </message>
     <message>
         <location filename="../CoreManager.cpp" line="106"/>
@@ -557,7 +563,7 @@ Download size: %3</source>
     <message>
         <location filename="../CoreManager.cpp" line="154"/>
         <source>Could not open save file</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося відкрити файл збереження</translation>
     </message>
     <message>
         <location filename="../CoreManager.cpp" line="155"/>
@@ -572,22 +578,22 @@ Download size: %3</source>
     <message>
         <location filename="../CoreManager.cpp" line="235"/>
         <source>Copy failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Помилка копіювання</translation>
     </message>
     <message>
         <location filename="../CoreManager.cpp" line="235"/>
         <source>Failed to copy ROM. Do you want to try again?</source>
-        <translation type="unfinished"></translation>
+        <translation>Помилка копіювання ROM. Спробувати знову?</translation>
     </message>
     <message>
         <location filename="../CoreManager.cpp" line="242"/>
         <source>New ROM location</source>
-        <translation type="unfinished"></translation>
+        <translation>Нове розташування ROM</translation>
     </message>
     <message>
         <location filename="../CoreManager.cpp" line="126"/>
         <source>Could not load game. Are you sure it&apos;s in the correct format?</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося завантажити гру. Ви впевнені, що вона у правильному форматі?</translation>
     </message>
 </context>
 <context>
@@ -595,22 +601,22 @@ Download size: %3</source>
     <message>
         <location filename="../DebuggerConsole.ui" line="14"/>
         <source>Debugger</source>
-        <translation type="unfinished"></translation>
+        <translation>Налагоджувач</translation>
     </message>
     <message>
         <location filename="../DebuggerConsole.ui" line="27"/>
         <source>Enter command (try `help` for more info)</source>
-        <translation type="unfinished"></translation>
+        <translation>Ввести команду (спробуйте `help` для більшої інформації)</translation>
     </message>
     <message>
         <location filename="../DebuggerConsole.ui" line="34"/>
         <source>Break</source>
-        <translation type="unfinished"></translation>
+        <translation>Перервати</translation>
     </message>
     <message>
         <location filename="../DebuggerConsole.ui" line="44"/>
         <source>Continue</source>
-        <translation type="unfinished"></translation>
+        <translation>Продовжити</translation>
     </message>
 </context>
 <context>
@@ -634,47 +640,47 @@ Download size: %3</source>
     <message>
         <location filename="../DolphinConnector.ui" line="14"/>
         <source>Connect to Dolphin</source>
-        <translation type="unfinished"></translation>
+        <translation>З&apos;єднатися з Dolphin</translation>
     </message>
     <message>
         <location filename="../DolphinConnector.ui" line="23"/>
         <source>Local computer</source>
-        <translation type="unfinished"></translation>
+        <translation>Локальний комп&apos;ютер</translation>
     </message>
     <message>
         <location filename="../DolphinConnector.ui" line="36"/>
         <source>IP address</source>
-        <translation type="unfinished"></translation>
+        <translation>IP адреса</translation>
     </message>
     <message>
         <location filename="../DolphinConnector.ui" line="55"/>
         <source>Connect</source>
-        <translation type="unfinished"></translation>
+        <translation>З&apos;єднатися</translation>
     </message>
     <message>
         <location filename="../DolphinConnector.ui" line="68"/>
         <source>Disconnect</source>
-        <translation type="unfinished"></translation>
+        <translation>Від&apos;єднатися</translation>
     </message>
     <message>
         <location filename="../DolphinConnector.ui" line="78"/>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>Закрити</translation>
     </message>
     <message>
         <location filename="../DolphinConnector.ui" line="90"/>
         <source>Reset on connect</source>
-        <translation type="unfinished"></translation>
+        <translation>Скидання при підключенні</translation>
     </message>
     <message>
         <location filename="../DolphinConnector.cpp" line="58"/>
         <source>Couldn&apos;t Connect</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося підключитися</translation>
     </message>
     <message>
         <location filename="../DolphinConnector.cpp" line="59"/>
         <source>Could not connect to Dolphin.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вдалося під&apos;єднатися до Dolphin.</translation>
     </message>
 </context>
 <context>
@@ -682,7 +688,7 @@ Download size: %3</source>
     <message>
         <location filename="../ForwarderGenerator.cpp" line="84"/>
         <source>3DS</source>
-        <translation type="unfinished"></translation>
+        <translation>3DS</translation>
     </message>
     <message>
         <location filename="../ForwarderGenerator.cpp" line="86"/>
@@ -695,12 +701,12 @@ Download size: %3</source>
     <message>
         <location filename="../ForwarderGenerator3DS.cpp" line="30"/>
         <source>Icon</source>
-        <translation type="unfinished"></translation>
+        <translation>Іконка</translation>
     </message>
     <message>
         <location filename="../ForwarderGenerator3DS.cpp" line="31"/>
         <source>Banner</source>
-        <translation type="unfinished"></translation>
+        <translation>Банер</translation>
     </message>
 </context>
 <context>
@@ -708,17 +714,17 @@ Download size: %3</source>
     <message>
         <location filename="../ForwarderGeneratorVita.cpp" line="26"/>
         <source>Bubble</source>
-        <translation type="unfinished"></translation>
+        <translation>Бульбашка</translation>
     </message>
     <message>
         <location filename="../ForwarderGeneratorVita.cpp" line="27"/>
         <source>Background</source>
-        <translation type="unfinished"></translation>
+        <translation>Фон</translation>
     </message>
     <message>
         <location filename="../ForwarderGeneratorVita.cpp" line="28"/>
         <source>Startup</source>
-        <translation type="unfinished"></translation>
+        <translation>Автозапуск</translation>
     </message>
 </context>
 <context>
@@ -731,24 +737,24 @@ Download size: %3</source>
     <message>
         <location filename="../ForwarderView.ui" line="20"/>
         <source>Files</source>
-        <translation type="unfinished"></translation>
+        <translation>Файли</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="26"/>
         <source>ROM file:</source>
-        <translation type="unfinished"></translation>
+        <translation>файл ROM:</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="36"/>
         <location filename="../ForwarderView.ui" line="53"/>
         <location filename="../ForwarderView.ui" line="112"/>
         <source>Browse</source>
-        <translation type="unfinished"></translation>
+        <translation>Огляд</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="43"/>
         <source>Output filename:</source>
-        <translation type="unfinished"></translation>
+        <translation>Назва вихідного файлу:</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="60"/>
@@ -758,32 +764,32 @@ Download size: %3</source>
     <message>
         <location filename="../ForwarderView.ui" line="74"/>
         <source>Latest stable version</source>
-        <translation type="unfinished"></translation>
+        <translation>Остання стабільна версія</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="79"/>
         <source>Latest development build</source>
-        <translation type="unfinished"></translation>
+        <translation>Остання розробницька збірка</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="84"/>
         <source>Specific file</source>
-        <translation type="unfinished"></translation>
+        <translation>Конкретний файл</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="95"/>
         <source>Base file:</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Основний файл:</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="135"/>
         <source>System</source>
-        <translation type="unfinished"></translation>
+        <translation>Система</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="141"/>
         <source>3DS</source>
-        <translation type="unfinished"></translation>
+        <translation>3DS</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="151"/>
@@ -793,37 +799,37 @@ Download size: %3</source>
     <message>
         <location filename="../ForwarderView.ui" line="174"/>
         <source>Presentation</source>
-        <translation type="unfinished"></translation>
+        <translation>Презентація</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="182"/>
         <source>Title:</source>
-        <translation type="unfinished"></translation>
+        <translation>Назва:</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="195"/>
         <source>Images:</source>
-        <translation type="unfinished"></translation>
+        <translation>Зображення:</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="215"/>
         <source>Use default image</source>
-        <translation type="unfinished"></translation>
+        <translation>Використати зображення за замовчуванням</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="328"/>
         <source>Preferred size:</source>
-        <translation type="unfinished"></translation>
+        <translation>Бажаний розмір:</translation>
     </message>
     <message>
         <location filename="../ForwarderView.ui" line="395"/>
         <source>Select image file</source>
-        <translation type="unfinished"></translation>
+        <translation>Вибрати файл зображення</translation>
     </message>
     <message>
         <location filename="../ForwarderView.cpp" line="23"/>
         <source>Select ROM file</source>
-        <translation type="unfinished"></translation>
+        <translation>Вибрати ROM файл</translation>
     </message>
     <message>
         <location filename="../ForwarderView.cpp" line="24"/>
@@ -833,12 +839,12 @@ Download size: %3</source>
     <message>
         <location filename="../ForwarderView.cpp" line="25"/>
         <source>Select base file</source>
-        <translation type="unfinished"></translation>
+        <translation>Виберіть базовий файл</translation>
     </message>
     <message>
         <location filename="../ForwarderView.cpp" line="37"/>
         <source>Build finished</source>
-        <translation type="unfinished"></translation>
+        <translation>Збірку завершено</translation>
     </message>
     <message>
         <location filename="../ForwarderView.cpp" line="38"/>
@@ -848,7 +854,7 @@ Download size: %3</source>
     <message>
         <location filename="../ForwarderView.cpp" line="45"/>
         <source>Build failed</source>
-        <translation type="unfinished"></translation>
+        <translation type="unfinished">Помилка збірки</translation>
     </message>
     <message>
         <location filename="../ForwarderView.cpp" line="46"/>
@@ -863,12 +869,12 @@ Download size: %3</source>
     <message>
         <location filename="../ForwarderView.cpp" line="202"/>
         <source>Select an image</source>
-        <translation type="unfinished"></translation>
+        <translation>Виберіть зображення</translation>
     </message>
     <message>
         <location filename="../ForwarderView.cpp" line="202"/>
         <source>Image files (*.png *.jpg *.bmp)</source>
-        <translation type="unfinished"></translation>
+        <translation>Файли зображень (*.png *.jpg *.bmp)</translation>
     </message>
 </context>
 <context>
@@ -881,17 +887,17 @@ Download size: %3</source>
     <message>
         <location filename="../FrameView.ui" line="41"/>
         <source>Magnification</source>
-        <translation type="unfinished"></translation>
+        <translation>Збільшення</translation>
     </message>
     <message>
         <location filename="../FrameView.ui" line="50"/>
         <source>Freeze frame</source>
-        <translation type="unfinished"></translation>
+        <translation>Стоп-кадр</translation>
     </message>
     <message>
         <location filename="../FrameView.ui" line="84"/>
         <source>Backdrop color</source>
-        <translation type="unfinished"></translation>
+        <translation>Колір фону</translation>
     </message>
     <message>
         <location filename="../FrameView.ui" line="132"/>
@@ -901,17 +907,17 @@ Download size: %3</source>
     <message>
         <location filename="../FrameView.ui" line="145"/>
         <source>Export</source>
-        <translation type="unfinished"></translation>
+        <translation>Експорт</translation>
     </message>
     <message>
         <location filename="../FrameView.ui" line="152"/>
         <source>Reset</source>
-        <translation type="unfinished"></translation>
+        <translation>Скинути</translation>
     </message>
     <message>
         <location filename="../FrameView.cpp" line="592"/>
         <source>Export frame</source>
-        <translation type="unfinished"></translation>
+        <translation>Експортувати кадр</translation>
     </message>
     <message>
         <location filename="../FrameView.cpp" line="593"/>
@@ -926,12 +932,12 @@ Download size: %3</source>
     <message>
         <location filename="../FrameView.cpp" line="625"/>
         <source>Background</source>
-        <translation type="unfinished"></translation>
+        <translation>Фон</translation>
     </message>
     <message>
         <location filename="../FrameView.cpp" line="628"/>
         <source>Window</source>
-        <translation type="unfinished"></translation>
+        <translation>Вікно</translation>
     </message>
     <message>
         <location filename="../FrameView.cpp" line="631"/>
@@ -946,12 +952,12 @@ Download size: %3</source>
     <message>
         <location filename="../FrameView.cpp" line="639"/>
         <source>Backdrop</source>
-        <translation type="unfinished"></translation>
+        <translation>Задник</translation>
     </message>
     <message>
         <location filename="../FrameView.cpp" line="642"/>
         <source>Frame</source>
-        <translation type="unfinished"></translation>
+        <translation>Кадр</translation>
     </message>
     <message>
         <location filename="../FrameView.cpp" line="648"/>
@@ -972,7 +978,7 @@ Download size: %3</source>
     <message>
         <location filename="../GBAKeyEditor.cpp" line="70"/>
         <source>Clear Button</source>
-        <translation type="unfinished"></translation>
+        <translation>Кнопка «Очистити»</translation>
     </message>
     <message>
         <location filename="../GBAKeyEditor.cpp" line="82"/>
@@ -982,7 +988,7 @@ Download size: %3</source>
     <message>
         <location filename="../GBAKeyEditor.cpp" line="93"/>
         <source>Refresh</source>
-        <translation type="unfinished"></translation>
+        <translation>Оновити</translation>
     </message>
     <message>
         <location filename="../GBAKeyEditor.cpp" line="103"/>
@@ -995,7 +1001,7 @@ Download size: %3</source>
     <message>
         <location filename="../GDBWindow.cpp" line="32"/>
         <source>Server settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Налаштування сервера</translation>
     </message>
     <message>
         <location filename="../GDBWindow.cpp" line="38"/>
@@ -1030,22 +1036,22 @@ Download size: %3</source>
     <message>
         <location filename="../GDBWindow.cpp" line="83"/>
         <source>Break</source>
-        <translation type="unfinished"></translation>
+        <translation>Перерва</translation>
     </message>
     <message>
         <location filename="../GDBWindow.cpp" line="125"/>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation>Стоп</translation>
     </message>
     <message>
         <location filename="../GDBWindow.cpp" line="138"/>
         <source>Start</source>
-        <translation type="unfinished"></translation>
+        <translation>Старт</translation>
     </message>
     <message>
         <location filename="../GDBWindow.cpp" line="146"/>
         <source>Crash</source>
-        <translation type="unfinished"></translation>
+        <translation>Аварія</translation>
     </message>
     <message>
         <location filename="../GDBWindow.cpp" line="146"/>
@@ -1058,27 +1064,27 @@ Download size: %3</source>
     <message>
         <location filename="../GIFView.ui" line="14"/>
         <source>Record GIF/WebP/APNG</source>
-        <translation type="unfinished"></translation>
+        <translation>Записати GIF/WebP/APNG</translation>
     </message>
     <message>
         <location filename="../GIFView.ui" line="30"/>
         <source>Loop</source>
-        <translation type="unfinished"></translation>
+        <translation>Цикл</translation>
     </message>
     <message>
         <location filename="../GIFView.ui" line="51"/>
         <source>Start</source>
-        <translation type="unfinished"></translation>
+        <translation>Старт</translation>
     </message>
     <message>
         <location filename="../GIFView.ui" line="67"/>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation>Зупинити</translation>
     </message>
     <message>
         <location filename="../GIFView.ui" line="93"/>
         <source>Select File</source>
-        <translation type="unfinished"></translation>
+        <translation>Вибрати файл</translation>
     </message>
     <message>
         <location filename="../GIFView.ui" line="112"/>
@@ -6767,7 +6773,7 @@ If it is set to OpenGL and you still see this, your graphics card or drivers may
     <message>
         <location filename="../Window.cpp" line="1731"/>
         <source>Mute</source>
-        <translation type="unfinished"></translation>
+        <translation>Приглушити</translation>
     </message>
     <message>
         <location filename="../Window.cpp" line="1738"/>
@@ -6802,12 +6808,12 @@ If it is set to OpenGL and you still see this, your graphics card or drivers may
     <message>
         <location filename="../Window.cpp" line="1772"/>
         <source>Video layers</source>
-        <translation type="unfinished"></translation>
+        <translation>Відеошари</translation>
     </message>
     <message>
         <location filename="../Window.cpp" line="1773"/>
         <source>Audio channels</source>
-        <translation type="unfinished"></translation>
+        <translation>Аудіоканали</translation>
     </message>
     <message>
         <location filename="../Window.cpp" line="1775"/>
@@ -6822,7 +6828,7 @@ If it is set to OpenGL and you still see this, your graphics card or drivers may
     <message>
         <location filename="../Window.cpp" line="1784"/>
         <source>&amp;Tools</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Інструменти</translation>
     </message>
     <message>
         <location filename="../Window.cpp" line="1785"/>
@@ -6852,7 +6858,7 @@ If it is set to OpenGL and you still see this, your graphics card or drivers may
     <message>
         <location filename="../Window.cpp" line="1821"/>
         <source>Settings...</source>
-        <translation type="unfinished"></translation>
+        <translation>Налаштування...</translation>
     </message>
     <message>
         <location filename="../Window.cpp" line="1826"/>
@@ -6902,7 +6908,7 @@ If it is set to OpenGL and you still see this, your graphics card or drivers may
     <message>
         <location filename="../Window.cpp" line="1842"/>
         <source>View memory...</source>
-        <translation type="unfinished"></translation>
+        <translation>Перегляд пам&apos;яті ...</translation>
     </message>
     <message>
         <location filename="../Window.cpp" line="1843"/>
@@ -6932,7 +6938,7 @@ If it is set to OpenGL and you still see this, your graphics card or drivers may
     <message>
         <location filename="../Window.cpp" line="1866"/>
         <source>Exit fullscreen</source>
-        <translation type="unfinished"></translation>
+        <translation>Вийти з повноекранного режиму</translation>
     </message>
     <message>
         <location filename="../Window.cpp" line="1868"/>
@@ -6997,7 +7003,7 @@ If it is set to OpenGL and you still see this, your graphics card or drivers may
     <message>
         <location filename="../Window.cpp" line="2125"/>
         <source>Clear</source>
-        <translation type="unfinished"></translation>
+        <translation>Очистити</translation>
     </message>
 </context>
 <context>
@@ -7030,7 +7036,7 @@ If it is set to OpenGL and you still see this, your graphics card or drivers may
     <message>
         <location filename="../utils.cpp" line="187"/>
         <source>Menu</source>
-        <translation type="unfinished"></translation>
+        <translation>Меню</translation>
     </message>
 </context>
 <context>
@@ -7043,7 +7049,7 @@ If it is set to OpenGL and you still see this, your graphics card or drivers may
     <message>
         <location filename="../utils.cpp" line="176"/>
         <source>Control</source>
-        <translation type="unfinished"></translation>
+        <translation>Контроль</translation>
     </message>
     <message>
         <location filename="../utils.cpp" line="178"/>
