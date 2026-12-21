@@ -57,13 +57,18 @@ struct GBLinkBridge {
 };
 
 // Minimum GB-emulated cycles between two armed exchanges.  Crystal's serial
-// ISR only copies the next byte into SB; the GB main loop still has to wake,
-// consume the previous byte from hSerialReceive and prepare the next one.  If
-// the two cores run at different host speeds inside a frame the GBA can clock
-// twice before the GB main loop runs, overwriting hSerialReceive and shifting
-// the received block.  1536 cycles (~0.37 ms) is well above that latency and
-// still allows ~2700 bytes/s.
-#define GBLINK_MIN_GB_CYCLES 1536u
+// ISR copies hSerialSend into SB and arms the next external-clock transfer
+// immediately, but hSerialSend is only refreshed by the GB main loop after
+// Serial_ExchangeByte returns: a 48-iteration delay loop plus ISR/main-loop
+// overhead is ~1000-1200 cycles.  If the GBA clocks the next byte before that
+// refresh, the ISR loads the stale 0xFE left by the previous ISR; the GBA
+// ignores that byte and repeats its own outgoing byte, which corrupts the
+// GB's received block (dropped/duplicated bytes shift the party data and
+// nicknames).  1536 cycles minus the 256-cycle GB poll granularity left only
+// ~200-500 cycles of margin and occasionally raced.  3072 cycles (~0.73 ms)
+// leaves comfortable headroom while staying below the nominal 12-scanline GBA
+// slot (~3696 GB cycles), so normal throughput is unaffected.
+#define GBLINK_MIN_GB_CYCLES 3072u
 
 struct GBASIOGBLinkDriver {
 	struct GBASIODriver d;
