@@ -115,18 +115,20 @@ CXX_GUARD_START
 		} \
 		return false; \
 	} \
+	static const char mSTStructName_ ## STRUCT[] = "struct::" #STRUCT; \
 	const struct mScriptType mSTStruct_ ## STRUCT = { \
 		.base = mSCRIPT_TYPE_OBJECT, \
 		.details = { \
 			.cls = &_mSTStructDetails_ ## STRUCT \
 		}, \
 		.size = sizeof(struct STRUCT), \
-		.name = "struct::" #STRUCT, \
+		.name = mSTStructName_ ## STRUCT, \
 		.alloc = NULL, \
 		.free = mScriptObjectFree, \
 		.cast = mScriptObjectCast, \
 		.constType = &mSTStructConst_ ## STRUCT, \
 	}; \
+	static const char mSTStructConstName_ ## STRUCT[] = "const struct::" #STRUCT; \
 	const struct mScriptType mSTStructConst_ ## STRUCT = { \
 		.base = mSCRIPT_TYPE_OBJECT, \
 		.isConst = true, \
@@ -134,23 +136,25 @@ CXX_GUARD_START
 			.cls = &_mSTStructDetails_ ## STRUCT \
 		}, \
 		.size = sizeof(struct STRUCT), \
-		.name = "const struct::" #STRUCT, \
+		.name = mSTStructConstName_ ## STRUCT, \
 		.alloc = NULL, \
 		.free = NULL, \
 		.cast = mScriptObjectCast, \
 	}; \
+	static const char mSTStructPtrName_ ## STRUCT[] = "ptr struct::" #STRUCT; \
 	const struct mScriptType mSTStructPtr_ ## STRUCT = { \
 		.base = mSCRIPT_TYPE_OPAQUE, \
 		.details = { \
 			.type = &mSTStruct_ ## STRUCT \
 		}, \
 		.size = sizeof(void*), \
-		.name = "ptr struct::" #STRUCT, \
+		.name = mSTStructPtrName_ ## STRUCT, \
 		.alloc = NULL, \
 		.free = NULL, \
 		.cast = _mSTStructPtrCast_ ## STRUCT, \
 		.constType = &mSTStructPtrConst_ ## STRUCT, \
 	}; \
+	static const char mSTStructPtrConstName_ ## STRUCT[] = "ptr const struct::" #STRUCT; \
 	const struct mScriptType mSTStructPtrConst_ ## STRUCT = { \
 		.base = mSCRIPT_TYPE_OPAQUE, \
 		.details = { \
@@ -158,28 +162,30 @@ CXX_GUARD_START
 		}, \
 		.isConst = true, \
 		.size = sizeof(void*), \
-		.name = "ptr const struct::" #STRUCT, \
+		.name = mSTStructPtrConstName_ ## STRUCT, \
 		.alloc = NULL, \
 		.free = NULL, \
 		.cast = _mSTStructPtrCast_ ## STRUCT, \
 	}; \
+	static const char mSTSWrapperName_ ## STRUCT[] = "wrapper struct::" #STRUCT; \
 	const struct mScriptType mSTWrapper_ ## STRUCT = { \
 		.base = mSCRIPT_TYPE_WRAPPER, \
 		.details = { \
 			.type = &mSTStruct_ ## STRUCT \
 		}, \
 		.size = sizeof(struct mScriptValue), \
-		.name = "wrapper struct::" #STRUCT, \
+		.name = mSTSWrapperName_ ## STRUCT, \
 		.alloc = NULL, \
 		.free = NULL, \
 	}; \
+	static const char mSTSWrapperConstName_ ## STRUCT[] = "wrapper const struct::" #STRUCT; \
 	const struct mScriptType mSTWrapperConst_ ## STRUCT = { \
 		.base = mSCRIPT_TYPE_WRAPPER, \
 		.details = { \
 			.type = &mSTStructConst_ ## STRUCT \
 		}, \
 		.size = sizeof(struct mScriptValue), \
-		.name = "wrapper const struct::" #STRUCT, \
+		.name = mSTSWrapperConstName_ ## STRUCT, \
 		.alloc = NULL, \
 		.free = NULL, \
 	}; \
@@ -267,9 +273,10 @@ CXX_GUARD_START
 	static void _mSTStructBindingAlloc_ ## TYPE ## _ ## NAME(struct mScriptValue* val) { \
 		val->value.copaque = &_mSTStructBindingFunction_ ## TYPE ## _ ## NAME; \
 	}\
+	static const char _mSTStructBindingName_ ## TYPE ## _ ## NAME[] = "struct::" #TYPE "." #NAME; \
 	static const struct mScriptType _mSTStructBindingType_ ## TYPE ## _ ## NAME = { \
 		.base = mSCRIPT_TYPE_FUNCTION, \
-		.name = "struct::" #TYPE "." #NAME, \
+		.name = _mSTStructBindingName_ ## TYPE ## _ ## NAME, \
 		.alloc = _mSTStructBindingAlloc_ ## TYPE ## _ ## NAME, \
 		.details = { \
 			.function = { \
@@ -526,9 +533,10 @@ CXX_GUARD_START
 	static void _alloc_ ## NAME(struct mScriptValue* val) { \
 		val->value.copaque = &_function_ ## NAME; \
 	} \
+	static const char _typename_ ## NAME[] = "function::" #NAME; \
 	static const struct mScriptType _type_ ## NAME = { \
 		.base = mSCRIPT_TYPE_FUNCTION, \
-		.name = "function::" #NAME, \
+		.name = _typename_ ## NAME, \
 		.alloc = _alloc_ ## NAME, \
 		.details = { \
 			.function = { \
