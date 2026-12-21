@@ -78,6 +78,17 @@ static void _gbaGBLinkReset(struct GBASIODriver* d) {
 
 static void _gbaGBLinkDeinit(struct GBASIODriver* d) {
 	struct GBASIOGBLinkDriver* driver = (struct GBASIOGBLinkDriver*) d;
+	// If the GBA still had an external-clock slave transfer armed, the GB
+	// side is being detached/closed.  Complete it with the disconnect marker
+	// so the game can report the lost peer even while the GB master is idle
+	// (and therefore not clocking).  The GBA IRQ stays pending while the core
+	// is interrupted and runs as soon as it resumes.
+	if (driver->slaveMode && driver->started && d->p && d->p->p) {
+		driver->slaveMode = false;
+		driver->started = false;
+		mLOG(GBA_SIO, DEBUG, "GBLink GB detached, completing GBA slave with 0xFF");
+		GBASIONormal8FinishTransfer(d->p, 0xFF, 0);
+	}
 	_gbaGBLinkDeschedule(driver);
 	driver->started = false;
 	driver->startPending = false;
@@ -236,6 +247,18 @@ static void _gbaGBLinkEvent(struct mTiming* timing, void* context, uint32_t cycl
 			driver->slaveMode = false;
 			driver->started = false;
 			GBLinkBridgeCancelGbaSlave(driver->bridge);
+			return;
+		}
+
+		if (!GBLinkBridgeGbaSlaveConfigured(driver->bridge)) {
+			// The bridge was reset by the GB side (GB reset/deinit) while our
+			// external-clock transfer was armed.  Complete it with the
+			// disconnect marker so the game notices even if the GB master was
+			// idle and not clocking.
+			driver->slaveMode = false;
+			driver->started = false;
+			mLOG(GBA_SIO, DEBUG, "GBLink GB bridge reset, completing GBA slave with 0xFF");
+			GBASIONormal8FinishTransfer(sio, 0xFF, cyclesLate);
 			return;
 		}
 
