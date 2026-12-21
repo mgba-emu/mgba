@@ -11,16 +11,25 @@
 
 // GB side of the cable.
 //
-// The GBA is the clock master, so when the GB is in external-clock mode
-// (SC bit 0 = 0) the core does not shift anything by itself.  This driver takes
-// the transfer over: it records the byte the GB wants to send, marks itself
-// armed, and completes (SB + serial IRQ) only when the GBA has clocked it.
-// That is exactly what the hardware does, and it is what keeps the two sides
-// in lockstep.
+// Both clock roles are supported through the same driver:
+//
+//   - GB external-clock slave (SC bit 0 = 0) with GBA master: the core does
+//     not shift anything by itself.  The driver records the byte the GB wants
+//     to send, marks itself armed, and completes (SB + serial IRQ) only when
+//     the GBA has clocked it.
+//   - GB internal-clock master (SC bit 0 = 1) with GBA slave: when the GBA has
+//     an external-clock transfer armed (START active), the GB transfer clocks
+//     the real byte exchange through the bridge: the GB receives the GBA's
+//     preloaded SIODATA8 byte, the GBA receives the GB SB byte, and the GBA
+//     thread completes its transfer (START clear + serial IRQ).  If the GBA is
+//     in between transfers, the GB master waits briefly for the next arm
+//     instead of falling back to the discovery probe.
 //
 // During the very first handshake the GB also probes the link as the clock
-// master (SC bit 0 = 1).  In that case there is nobody else to clock it, so the
-// transfer completes immediately with whatever the GBA last sent.
+// master (SC bit 0 = 1) without a GBA slave armed.  If the GBA is not
+// configured as an external-clock slave, that probe keeps the historical local
+// completion with the GBA latch and publishes the probe byte for a GBA master
+// still discovering.  This preserves the vanilla discovery path unchanged.
 
 #define GB_GB_LINK_POLL_CYCLES 256
 // Behave like an unplugged cable if the GBA never clocks.  Keep this well above
@@ -34,6 +43,7 @@ static void _gbGBLinkComplete(struct GBSIOGBLinkDriver* link, uint8_t received) 
 	struct GBSIO* sio = link->d.p;
 	struct GB* gb = sio->p;
 	link->waiting = false;
+	link->waitingForGbaSlave = false;
 	// A master probe publishes SB so the GBA can see it, but it is not a
 	// slave arm.  Clear the armed flag here as well so the GBA does not
 	// consume a stale probe byte as if it were a real answer.
@@ -49,8 +59,8 @@ static void _gbGBLinkComplete(struct GBSIOGBLinkDriver* link, uint8_t received) 
 	GBUpdateIRQs(gb);
 	static unsigned doneLog;
 	if (received != 0xFE || (++doneLog & 0xFFF) == 0) {
-		mLOG(GB_SIO, DEBUG, "GBLink GB done recv=%02X gb=%u gba=%u",
-		     received, GBLinkBridgeGbCount(link->bridge), GBLinkBridgeGbaCount(link->bridge));
+		mLOG(GB_SIO, DEBUG, "GBLink GB done recv=%02X gb=%u gba=%u", received,
+		     GBLinkBridgeGbCount(link->bridge), GBLinkBridgeGbaCount(link->bridge));
 		doneLog++;
 	}
 }
@@ -59,13 +69,40 @@ static void _gbGBLinkPoll(struct mTiming* timing, void* context, uint32_t cycles
 	UNUSED(cyclesLate);
 	struct GBSIOGBLinkDriver* link = context;
 	uint8_t received;
-	if (!link->waiting || !link->d.p) {
+	if ((!link->waiting && !link->waitingForGbaSlave) || !link->d.p) {
 		return;
 	}
 	struct GB* gb = link->d.p->p;
 	if (gb) {
 		GBLinkBridgeSetGbTime(link->bridge, mTimingCurrentTime(&gb->timing));
 	}
+
+	if (link->waitingForGbaSlave) {
+		if (GBLinkBridgeGbMasterExchange(link->bridge, link->sb, &received)) {
+			mLOG(GB_SIO, DEBUG, "GBLink GB master exchange sent=%02X recv=%02X count=%u",
+			     link->sb, received, GBLinkBridgeGbaSlaveCount(link->bridge));
+			_gbGBLinkComplete(link, received);
+			return;
+		}
+		if (!GBLinkBridgeGbaSlaveConfigured(link->bridge)) {
+			// GBA left external-clock slave mode while we were waiting:
+			// restore the historical discovery probe completion.
+			_gbGBLinkComplete(link, GBLinkBridgeGbaLatch(link->bridge));
+			GBLinkBridgeSetGbSb(link->bridge, link->sb);
+			GBLinkBridgeArm(link->bridge, true);
+			return;
+		}
+		link->waited += GB_GB_LINK_POLL_CYCLES;
+		if (link->waited > GB_GB_LINK_TIMEOUT_CYCLES) {
+			mLOG(GB_SIO, DEBUG, "GBLink GB master timeout waiting for GBA slave sb=%02X gbaSlave=%u",
+			     link->sb, GBLinkBridgeGbaSlaveCount(link->bridge));
+			_gbGBLinkComplete(link, 0xFF);
+			return;
+		}
+		mTimingSchedule(timing, &link->event, GB_GB_LINK_POLL_CYCLES);
+		return;
+	}
+
 	if (GBLinkBridgeGbFinish(link->bridge, link->waitForGba, &received)) {
 		_gbGBLinkComplete(link, received);
 		return;
@@ -121,15 +158,44 @@ static uint8_t _gbGBLinkWriteSC(struct GBSIODriver* driver, uint8_t value) {
 	}
 
 	if (enabled && GBRegisterSCIsShiftClock(value)) {
-		// The GB is acting as the clock master (Cable Club discovery probe).
-		// It clocks its own byte and samples whatever the GBA last presented
-		// on SO.  Complete it locally, then leave the probe byte pending for
-		// the GBA's next clock (which runs at its own cadence).  It is not a
-		// slave wait: the GB must not wait for the GBA to finish this
-		// transfer, so only the byte is offered and the completion IRQ has
-		// already happened.  A GBA past discovery sees 0x01/0x02 here and a
-		// GBA still discovering sees the probe on its next slot.
+		uint8_t gbaRx;
 		GBLinkBridgeSetGbTime(link->bridge, mTimingCurrentTime(&gb->timing));
+		// First try the real GB-master -> GBA-slave exchange.  It is only
+		// possible when the GBA has armed an external-clock transfer.
+		if (GBLinkBridgeGbMasterExchange(link->bridge, link->sb, &gbaRx)) {
+			mTimingDeschedule(&gb->timing, &sio->event);
+			mLOG(GB_SIO, DEBUG, "GBLink GB master exchange sent=%02X recv=%02X count=%u",
+			     link->sb, gbaRx, GBLinkBridgeGbaSlaveCount(link->bridge));
+			_gbGBLinkComplete(link, gbaRx);
+			return 0;
+		}
+		if (GBLinkBridgeGbaSlaveConfigured(link->bridge)) {
+			// The GBA is configured as an external-clock slave but is
+			// between transfers (software has not re-armed START yet).
+			// Poll for the next arm so we do not lose/corrupt the byte with
+			// the legacy discovery probe completion.
+			mTimingDeschedule(&gb->timing, &sio->event);
+			sio->remainingBits = 0;
+			link->waiting = false;
+			GBLinkBridgeArm(link->bridge, false);
+			link->waitingForGbaSlave = true;
+			link->waited = 0;
+			mTimingDeschedule(&gb->timing, &link->event);
+			mTimingSchedule(&gb->timing, &link->event, GB_GB_LINK_POLL_CYCLES);
+			static unsigned waitSlaveLog;
+			if ((++waitSlaveLog & 0x3FF) == 0) {
+				mLOG(GB_SIO, DEBUG, "GBLink GB master waiting for GBA slave sb=%02X", link->sb);
+			}
+			return 0;
+		}
+
+		// Legacy discovery probe path (GBA not in external-clock slave mode):
+		// complete locally with the GBA latch, then leave the probe byte
+		// pending for the GBA master's next clock.  It is not a slave wait:
+		// the GB must not wait for the GBA to finish this transfer, so only
+		// the byte is offered and the completion IRQ has already happened.
+		// A GBA past discovery sees 0x01/0x02 here and a GBA still
+		// discovering sees the probe on its next slot.
 		mLOG(GB_SIO, DEBUG, "GBLink GB probe sc=%02X sb=%02X", value, link->sb);
 		mTimingDeschedule(&gb->timing, &sio->event);
 		_gbGBLinkComplete(link, GBLinkBridgeGbaLatch(link->bridge));
@@ -140,6 +206,7 @@ static uint8_t _gbGBLinkWriteSC(struct GBSIODriver* driver, uint8_t value) {
 		mTimingDeschedule(&gb->timing, &sio->event);
 		sio->remainingBits = 0;
 		GBLinkBridgeSetGbTime(link->bridge, mTimingCurrentTime(&gb->timing));
+		link->waitingForGbaSlave = false;
 		link->waitForGba = GBLinkBridgeArmWithCount(link->bridge, link->sb) + 1;
 		link->waited = 0;
 		link->waiting = true;
@@ -150,8 +217,9 @@ static uint8_t _gbGBLinkWriteSC(struct GBSIODriver* driver, uint8_t value) {
 		}
 		mTimingDeschedule(&gb->timing, &link->event);
 		mTimingSchedule(&gb->timing, &link->event, GB_GB_LINK_POLL_CYCLES);
-	} else if (link->waiting) {
+	} else if (link->waiting || link->waitingForGbaSlave) {
 		link->waiting = false;
+		link->waitingForGbaSlave = false;
 		GBLinkBridgeArm(link->bridge, false);
 		mTimingDeschedule(&gb->timing, &link->event);
 	}
@@ -160,9 +228,10 @@ static uint8_t _gbGBLinkWriteSC(struct GBSIODriver* driver, uint8_t value) {
 
 static void _gbGBLinkDeinit(struct GBSIODriver* driver) {
 	struct GBSIOGBLinkDriver* link = (struct GBSIOGBLinkDriver*) driver;
-	if (link->waiting) {
+	if (link->waiting || link->waitingForGbaSlave) {
 		struct GB* gb = link->d.p ? link->d.p->p : NULL;
 		link->waiting = false;
+		link->waitingForGbaSlave = false;
 		GBLinkBridgeArm(link->bridge, false);
 		if (gb) {
 			mTimingDeschedule(&gb->timing, &link->event);

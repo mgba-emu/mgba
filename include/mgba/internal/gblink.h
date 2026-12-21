@@ -19,25 +19,40 @@ CXX_GUARD_START
 
 // GBA <-> GB link bridge.
 //
-// This is a passive cable, not a protocol: the GBA is the clock master (its
-// software drives normal 8-bit SIO with the internal clock) and the GB is the
-// external-clock slave.  A transfer only happens when the GBA starts one, so
-// the GB cannot run ahead, which is what makes this work between two emulator
-// cores running in separate threads.
+// This is a passive cable, not a protocol.  Both clock roles are supported:
 //
-// Only two things are shared: the byte the GB wrote to SB (plus whether it is
-// armed and waiting for a clock) and the byte the GBA clocked out last.
+//   - GBA master / GB slave: the GBA drives normal 8-bit SIO with the internal
+//     clock; a GBA transfer clocks the armed GB byte.  The GBA samples the GB
+//     byte written to SB and the GB completes once the GBA clocked it.
+//   - GB master / GBA slave: the GB drives an internal-clock transfer while
+//     the GBA has an external-clock transfer armed (START active).  The GB
+//     clocks its byte into the GBA, receives the GBA's preloaded SIODATA8
+//     byte, and the GBA completes its transfer (START clear + serial IRQ) via
+//     its polling event on the GBA thread.
+//
+// The cores run in separate threads, so every exchange is guarded by the
+// bridge mutex.  A real transfer is only completed when both sides are ready;
+// otherwise the historical discovery/probe path stays intact.
 
 struct GBLinkBridge {
 	uint8_t gbaLatch;   // last byte clocked out by the GBA
-	uint8_t gbaData;    // byte clocked out by the last *armed* transfer
+	uint8_t gbaData;    // byte clocked out by the last *armed* GBA-master transfer
 	uint8_t gbSb;       // last byte the GB wrote to SB
 	bool gbArmed;       // the GB is armed and waiting for the GBA to clock it
-	uint32_t gbaCount;  // completed GBA transfers
-	uint32_t gbCount;   // completed GB transfers
+	uint32_t gbaCount;  // completed GBA-master transfers
+	uint32_t gbCount;   // completed GB-slave transfers
 	uint32_t gbTime;    // GB timing clock snapshot, updated by the GB side
 	uint32_t lastExchangeGbTime;
 	bool exchangeSeen;
+	// GB master -> GBA slave state.  gbaSlaveConfigured stays true between the
+	// GBA's transfers while it is in external-clock mode, so a GB master clock
+	// waits for the next arm instead of falling back to the discovery probe.
+	bool gbaSlaveConfigured;
+	bool gbaSlaveArmed;
+	bool gbaSlavePending;
+	uint8_t gbaSlaveTx;
+	uint8_t gbaSlaveRx;
+	uint32_t gbaSlaveExchanges;
 	Mutex mutex;
 };
 
@@ -55,6 +70,8 @@ struct GBASIOGBLinkDriver {
 	struct GBLinkBridge* bridge;
 	struct mTimingEvent event;
 	bool started;
+	bool startPending; // Start callback ran, waiting for writeSIOCNT's new value
+	bool slaveMode;    // active transfer is GBA external-clock slave
 };
 
 struct GBSIOGBLinkDriver {
@@ -65,6 +82,7 @@ struct GBSIOGBLinkDriver {
 	uint32_t waitForGba;
 	uint32_t waited;
 	bool waiting;
+	bool waitingForGbaSlave; // GB master transfer waiting for GBA slave rearm
 };
 
 static inline void GBLinkBridgeInit(struct GBLinkBridge* bridge) {
@@ -72,6 +90,8 @@ static inline void GBLinkBridgeInit(struct GBLinkBridge* bridge) {
 	bridge->gbaLatch = 0xFF;
 	bridge->gbaData = 0xFF;
 	bridge->gbSb = 0xFF;
+	bridge->gbaSlaveTx = 0xFF;
+	bridge->gbaSlaveRx = 0xFF;
 	MutexInit(&bridge->mutex);
 }
 
@@ -91,6 +111,12 @@ static inline void GBLinkBridgeReset(struct GBLinkBridge* bridge) {
 	bridge->gbTime = 0;
 	bridge->lastExchangeGbTime = 0;
 	bridge->exchangeSeen = false;
+	bridge->gbaSlaveConfigured = false;
+	bridge->gbaSlaveArmed = false;
+	bridge->gbaSlavePending = false;
+	bridge->gbaSlaveTx = 0xFF;
+	bridge->gbaSlaveRx = 0xFF;
+	bridge->gbaSlaveExchanges = 0;
 	MutexUnlock(&bridge->mutex);
 }
 
@@ -210,6 +236,86 @@ static inline bool GBLinkBridgeGbFinish(struct GBLinkBridge* bridge, uint32_t wa
 	if (ok) {
 		*in = bridge->gbaData;
 		++bridge->gbCount;
+	}
+	MutexUnlock(&bridge->mutex);
+	return ok;
+}
+
+// GBA side: arm an external-clock slave transfer with the byte preloaded in
+// SIODATA8.  The GB master will consume this latch when it clocks the cable.
+static inline void GBLinkBridgeArmGbaSlave(struct GBLinkBridge* bridge, uint8_t tx) {
+	MutexLock(&bridge->mutex);
+	bridge->gbaSlaveConfigured = true;
+	bridge->gbaSlaveArmed = true;
+	bridge->gbaSlavePending = false;
+	bridge->gbaSlaveTx = tx;
+	MutexUnlock(&bridge->mutex);
+}
+
+// GBA side: software changed the preloaded byte (trade-menus update SIODATA8
+// while the transfer is still waiting for the GB master clock).
+static inline void GBLinkBridgeRefreshGbaSlaveTx(struct GBLinkBridge* bridge, uint8_t tx) {
+	MutexLock(&bridge->mutex);
+	if (bridge->gbaSlaveArmed) {
+		bridge->gbaSlaveTx = tx;
+	}
+	MutexUnlock(&bridge->mutex);
+}
+
+// GBA side: leave external-clock slave mode (software cleared START, switched
+// to the internal clock, changed SIO mode, reset or detached the driver).
+static inline void GBLinkBridgeCancelGbaSlave(struct GBLinkBridge* bridge) {
+	MutexLock(&bridge->mutex);
+	bridge->gbaSlaveConfigured = false;
+	bridge->gbaSlaveArmed = false;
+	bridge->gbaSlavePending = false;
+	MutexUnlock(&bridge->mutex);
+}
+
+static inline bool GBLinkBridgeGbaSlaveConfigured(struct GBLinkBridge* bridge) {
+	bool configured;
+	MutexLock(&bridge->mutex);
+	configured = bridge->gbaSlaveConfigured;
+	MutexUnlock(&bridge->mutex);
+	return configured;
+}
+
+// GB side (GB master transfer): if the GBA has an external-clock slave
+// transfer armed, consume it atomically and return both exchanged bytes.  The
+// GBA completion is left pending for the GBA thread to finish (START clear +
+// serial IRQ).
+static inline bool GBLinkBridgeGbMasterExchange(struct GBLinkBridge* bridge, uint8_t gbTx, uint8_t* gbRx) {
+	bool ok = false;
+	MutexLock(&bridge->mutex);
+	if (bridge->gbaSlaveArmed) {
+		bridge->gbaSlaveArmed = false;
+		bridge->gbaSlavePending = true;
+		bridge->gbaSlaveRx = gbTx;
+		*gbRx = bridge->gbaSlaveTx;
+		bridge->gbaLatch = bridge->gbaSlaveTx;
+		++bridge->gbaSlaveExchanges;
+		ok = true;
+	}
+	MutexUnlock(&bridge->mutex);
+	return ok;
+}
+
+static inline uint32_t GBLinkBridgeGbaSlaveCount(struct GBLinkBridge* bridge) {
+	uint32_t count;
+	MutexLock(&bridge->mutex);
+	count = bridge->gbaSlaveExchanges;
+	MutexUnlock(&bridge->mutex);
+	return count;
+}
+
+// GBA side: pick up the byte the GB master clocked in, if a transfer completed.
+static inline bool GBLinkBridgeTakeGbaSlaveCompletion(struct GBLinkBridge* bridge, uint8_t* rx) {
+	bool ok = false;
+	MutexLock(&bridge->mutex);
+	if (bridge->gbaSlavePending) {
+		*rx = bridge->gbaSlaveRx;
+		bridge->gbaSlavePending = false;
+		ok = true;
 	}
 	MutexUnlock(&bridge->mutex);
 	return ok;
