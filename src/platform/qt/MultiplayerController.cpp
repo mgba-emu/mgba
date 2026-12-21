@@ -80,7 +80,7 @@ MultiplayerController::MultiplayerController() {
 	};
 	m_lockstep.signal = [](mLockstep* lockstep, unsigned mask) {
 		MultiplayerController* controller = static_cast<MultiplayerController*>(lockstep->context);
-		Player* player = controller->player(0);
+		Player* player = controller->lockstepPlayer(0);
 		bool woke = false;
 		player->waitMask &= ~mask;
 		if (!player->waitMask && player->awake < 1) {
@@ -92,7 +92,7 @@ MultiplayerController::MultiplayerController() {
 	};
 	m_lockstep.wait = [](mLockstep* lockstep, unsigned mask) {
 		MultiplayerController* controller = static_cast<MultiplayerController*>(lockstep->context);
-		Player* player = controller->player(0);
+		Player* player = controller->lockstepPlayer(0);
 		bool slept = false;
 		player->waitMask |= mask;
 		if (player->awake > 0) {
@@ -108,7 +108,7 @@ MultiplayerController::MultiplayerController() {
 			abort();
 		}
 		MultiplayerController* controller = static_cast<MultiplayerController*>(lockstep->context);
-		Player* player = controller->player(id);
+		Player* player = controller->lockstepPlayer(id);
 		switch (player->controller->platform()) {
 #ifdef M_CORE_GBA
 		case mPLATFORM_GBA:
@@ -118,7 +118,7 @@ MultiplayerController::MultiplayerController() {
 #ifdef M_CORE_GB
 		case mPLATFORM_GB:
 			if (!id) {
-				player = controller->player(1);
+				player = controller->lockstepPlayer(1);
 				player->controller->setSync(false);
 				player->cyclesPosted += cycles;
 				if (player->awake < 1) {
@@ -138,7 +138,7 @@ MultiplayerController::MultiplayerController() {
 	};
 	m_lockstep.useCycles = [](mLockstep* lockstep, int id, int32_t cycles) {
 		MultiplayerController* controller = static_cast<MultiplayerController*>(lockstep->context);
-		Player* player = controller->player(id);
+		Player* player = controller->lockstepPlayer(id);
 		player->cyclesPosted -= cycles;
 		if (player->cyclesPosted <= 0) {
 			mCoreThreadWaitFromThread(player->controller->thread());
@@ -149,19 +149,19 @@ MultiplayerController::MultiplayerController() {
 	};
 	m_lockstep.unusedCycles = [](mLockstep* lockstep, int id) {
 		MultiplayerController* controller = static_cast<MultiplayerController*>(lockstep->context);
-		Player* player = controller->player(id);
+		Player* player = controller->lockstepPlayer(id);
 		auto cycles = player->cyclesPosted;
 		return cycles;
 	};
 	m_lockstep.unload = [](mLockstep* lockstep, int id) {
 		MultiplayerController* controller = static_cast<MultiplayerController*>(lockstep->context);
 		if (id) {
-			Player* player = controller->player(id);
+			Player* player = controller->lockstepPlayer(id);
 			player->controller->setSync(true);
 			player->cyclesPosted = 0;
 
 			// release master GBA if it is waiting for this GBA
-			player = controller->player(0);
+			player = controller->lockstepPlayer(0);
 			player->waitMask &= ~(1 << id);
 			if (!player->waitMask && player->awake < 1) {
 				mCoreThreadStopWaiting(player->controller->thread());
@@ -169,7 +169,13 @@ MultiplayerController::MultiplayerController() {
 			}
 		} else {
 			for (int i = 1; i < controller->m_players.count(); ++i) {
-				Player* player = controller->player(i);
+				Player* player = controller->lockstepPlayer(i);
+				if (!player) {
+					player = controller->player(i);
+				}
+				if (!player) {
+					continue;
+				}
 				player->controller->setSync(true);
 				switch (player->controller->platform()) {
 #ifdef M_CORE_GBA
@@ -330,8 +336,8 @@ bool MultiplayerController::attachGame(CoreController* controller) {
 			GB* gb = static_cast<GB*>(core->board);
 			GBSIOLockstepNode* node = new GBSIOLockstepNode;
 			GBSIOLockstepNodeCreate(node);
-			GBSIOLockstepAttachNode(&m_gbLockstep, node);
 			added.node.gb = node;
+			GBSIOLockstepAttachNode(&m_gbLockstep, node);
 			GBSIOSetDriver(&gb->sio, &node->d);
 			added.attached = true;
 		}
@@ -644,8 +650,8 @@ void MultiplayerController::setupLinkDrivers() {
 			GB* gb = static_cast<GB*>(core->board);
 			GBSIOLockstepNode* node = new GBSIOLockstepNode;
 			GBSIOLockstepNodeCreate(node);
-			GBSIOLockstepAttachNode(&m_gbLockstep, node);
 			p.node.gb = node;
+			GBSIOLockstepAttachNode(&m_gbLockstep, node);
 			GBSIOSetDriver(&gb->sio, &node->d);
 			p.attached = true;
 		}
@@ -872,6 +878,29 @@ const MultiplayerController::Player* MultiplayerController::player(int id) const
 		return nullptr;
 	}
 	return &iter.value();
+}
+
+MultiplayerController::Player* MultiplayerController::lockstepPlayer(int id) {
+#ifdef M_CORE_GB
+	if (m_linkMode == LINK_GB_LOCKSTEP) {
+		// GB lockstep may swap node ids when player 2 claims the shift
+		// clock, so resolve the player through the lockstep's current
+		// node slot instead of the order in m_players.
+		if (id < 0 || id >= MAX_GBS) {
+			return nullptr;
+		}
+		GBSIOLockstepNode* node = m_gbLockstep.players[id];
+		if (node) {
+			for (auto it = m_pids.begin(); it != m_pids.end(); ++it) {
+				if (it.value().node.gb == node) {
+					return &it.value();
+				}
+			}
+		}
+		return nullptr;
+	}
+#endif
+	return player(id);
 }
 
 void MultiplayerController::fixOrder() {

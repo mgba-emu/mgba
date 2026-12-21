@@ -84,6 +84,7 @@ private:
 
 	Player* player(int id);
 	const Player* player(int id) const;
+	Player* lockstepPlayer(int id);
 	void fixOrder();
 	void refreshPlayerOrder();
 	int countPlatform(mPlatform platform) const;
