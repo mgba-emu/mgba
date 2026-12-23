@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <vector>
+#include <charconv>
 #include <string>
 #include <iostream>
 #include <unistd.h>
@@ -103,6 +104,8 @@ namespace {
 } // namespace
 
 namespace ZipUtils {
+    constexpr int kManifestVersion = 1;
+
     bool exportUserData(const std::string &folderPath, int outFd, const std::string &appId) {
         fs::path rootPath(folderPath);
         if (!fs::exists(rootPath) || !fs::is_directory(rootPath)) {
@@ -119,7 +122,7 @@ namespace ZipUtils {
             return false;
         }
 
-        std::string manifestContent = "app_id=" + appId + "\nversion=1\n";
+        std::string manifestContent = "app_id=" + appId + "\nversion=" + std::to_string(kManifestVersion) + "\n";
         zip_fileinfo manifestInfo{};
 
         if (zipOpenNewFileInZip(zf, ".app_manifest", &manifestInfo, nullptr, 0, nullptr, 0, nullptr, Z_DEFLATED, Z_DEFAULT_COMPRESSION) == ZIP_OK) {
@@ -228,16 +231,34 @@ namespace ZipUtils {
             std::istringstream stream(manifestContent);
             std::string line;
             bool validAppId = false;
+            bool validVersion = false;
 
             while (std::getline(stream, line)) {
-                if (line == "app_id=" + expectedAppId) {
-                    validAppId = true;
-                    break;
+                int eqPos = line.find('=');
+                if (eqPos == std::string::npos) {
+                    continue;
+                }
+                std::string key = line.substr(0, eqPos);
+                std::string value = line.substr(eqPos + 1);
+                if (key == "app_id") {
+                    validAppId = value == expectedAppId;
+                } else if (key == "version") {
+                    int parsedVersion = 0;
+                    auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), parsedVersion);
+                    if (ec == std::errc() && ptr == value.data() + value.size()) {
+                        validVersion = (parsedVersion == kManifestVersion);
+                    }
                 }
             }
 
             if (!validAppId) {
                 LOGE("Invalid backup: App ID mismatch.");
+                unzClose(uz);
+                return false;
+            }
+
+            if (!validVersion) {
+                LOGE("Invalid backup: manifest version mismatch.");
                 unzClose(uz);
                 return false;
             }
