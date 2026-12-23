@@ -113,6 +113,7 @@ class BiosManagerFragment : Fragment(R.layout.fragment_bios_manager) {
                 return
             }
 
+            // TDOD: add more accurate validation
             if (platform == Platform.GBA && bytes.size != GBA_BIOS_SIZE_BYTES) {
                 Toast.makeText(
                     requireContext(),
@@ -143,7 +144,7 @@ class BiosManagerFragment : Fragment(R.layout.fragment_bios_manager) {
             if (platform == Platform.SGB && bytes.size != GB_BIOS_SIZE_BYTES) {
                 Toast.makeText(
                     requireContext(),
-                    "This doesn't look like a GBC BIOS (expected $GB_BIOS_SIZE_BYTES bytes, got ${bytes.size})",
+                    "This doesn't look like a SGB BIOS (expected $GB_BIOS_SIZE_BYTES bytes, got ${bytes.size})",
                     Toast.LENGTH_LONG
                 ).show()
                 return
