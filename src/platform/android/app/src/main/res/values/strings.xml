@@ -97,6 +97,9 @@
     <string name="super_game_boy">Super Game Boy (SGB)</string>
     <string name="game_boy_advance">Game Boy Advance (GBA)</string>
 
+    <!-- In-Game Menu -->
+    <string name="pref_enable_osc">Enable on-screen controls</string>
+
     <!-- About -->
     <string name="website_link">https://mgba.io/</string>
     <string name="discord_link">https://discord.gg/em2M2sG</string>

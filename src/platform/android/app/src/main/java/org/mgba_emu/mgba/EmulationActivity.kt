@@ -29,6 +29,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.drawerlayout.widget.DrawerLayout
@@ -210,6 +211,7 @@ class EmulationActivity : AppCompatActivity() {
 
         popup.menu.apply {
             findItem(R.id.menu_toggle_fps).isChecked = Settings.fpsCounter.value
+            findItem(R.id.menu_enable_osc).isChecked = !binding.touchControlsView.isGone
         }
 
         popup.setOnMenuItemClickListener {
@@ -217,6 +219,11 @@ class EmulationActivity : AppCompatActivity() {
                 R.id.menu_toggle_fps -> {
                     it.isChecked = !it.isChecked
                     Settings.fpsCounter.value = it.isChecked
+                    true
+                }
+                R.id.menu_enable_osc -> {
+                    it.isChecked = !it.isChecked
+                    binding.touchControlsView.isGone = !it.isChecked
                     true
                 }
                 else -> true

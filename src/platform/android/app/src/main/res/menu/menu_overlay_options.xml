@@ -13,4 +13,9 @@
         android:id="@+id/menu_toggle_fps"
         android:title="@string/pref_show_fps"
         android:checkable="true" />
+
+    <item
+        android:id="@+id/menu_enable_osc"
+        android:title="@string/pref_enable_osc"
+        android:checkable="true" />
 </menu>
