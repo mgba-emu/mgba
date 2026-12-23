@@ -113,7 +113,7 @@ class BiosManagerFragment : Fragment(R.layout.fragment_bios_manager) {
                 return
             }
 
-            // TDOD: add more accurate validation
+            // TODO: add more accurate validation
             if (platform == Platform.GBA && bytes.size != GBA_BIOS_SIZE_BYTES) {
                 Toast.makeText(
                     requireContext(),
