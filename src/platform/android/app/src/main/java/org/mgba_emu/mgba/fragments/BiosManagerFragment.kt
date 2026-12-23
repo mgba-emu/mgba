@@ -122,6 +122,33 @@ class BiosManagerFragment : Fragment(R.layout.fragment_bios_manager) {
                 return
             }
 
+            if (platform == Platform.GB && bytes.size != GB_BIOS_SIZE_BYTES) {
+                Toast.makeText(
+                    requireContext(),
+                    "This doesn't look like a GBC BIOS (expected $GB_BIOS_SIZE_BYTES bytes, got ${bytes.size})",
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+
+            if (platform == Platform.GBC && bytes.size != GBC_BIOS_SIZE_BYTES) {
+                Toast.makeText(
+                    requireContext(),
+                    "This doesn't look like a GBC BIOS (expected $GBC_BIOS_SIZE_BYTES bytes, got ${bytes.size})",
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+
+            if (platform == Platform.SGB && bytes.size != GB_BIOS_SIZE_BYTES) {
+                Toast.makeText(
+                    requireContext(),
+                    "This doesn't look like a GBC BIOS (expected $GB_BIOS_SIZE_BYTES bytes, got ${bytes.size})",
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+
             val ok = BiosStore.import(platform, bytes)
             if (ok) updatePlatformUi(platform, isLoaded = true, filename = "${platform.name.lowercase()}.bin")
             Toast.makeText(
@@ -145,5 +172,7 @@ class BiosManagerFragment : Fragment(R.layout.fragment_bios_manager) {
 
     companion object {
         private const val GBA_BIOS_SIZE_BYTES = 16384
+        private const val GB_BIOS_SIZE_BYTES = 256
+        private const val GBC_BIOS_SIZE_BYTES = 2304
     }
 }

@@ -7,7 +7,6 @@
  * This program is distributed without any warranty. See the GNU General Public License for more details.
  */
 
-
 package org.mgba_emu.mgba.core
 
 import android.content.Context
@@ -20,7 +19,6 @@ import kotlinx.coroutines.launch
 import org.mgba_emu.mgba.mGBAApplication
 import org.mgba_emu.mgba.settings.model.Settings
 import java.io.File
-
 enum class Platform(val value: Int) {
     UNKNOWN(-1), GB(1), GBC(2), SGB(3), GBA(4);
 
