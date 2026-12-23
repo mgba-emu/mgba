@@ -50,7 +50,7 @@ class GameInfoFragment : Fragment(R.layout.fragment_game_info) {
         mainViewModel.setStatusBarShadeVisibility(false)
 
         binding.apply {
-            toolbarInfo.title = args.game.title ?: args.game.fileName
+            toolbarInfo.title = args.game.title ?: args.game.fileName.substringBeforeLast(".")
             toolbarInfo.setNavigationOnClickListener {
                 view.findNavController().popBackStack()
             }

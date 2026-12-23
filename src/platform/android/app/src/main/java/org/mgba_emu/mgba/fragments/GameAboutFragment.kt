@@ -89,7 +89,7 @@ class GameAboutFragment : Fragment(R.layout.fragment_game_about) {
             view.findNavController().popBackStack()
         }
 
-        binding.title.text = args.game.title ?: args.game.fileName
+        binding.title.text = args.game.title ?: args.game.fileName.substringBeforeLast(".")
         (binding.gameIcon as AppCompatImageView).load(args.game.iconUrl) {
             crossfade(true)
             allowHardware(false)

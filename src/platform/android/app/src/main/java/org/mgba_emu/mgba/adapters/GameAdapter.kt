@@ -53,7 +53,7 @@ class GameAdapter(
                 true
             }
 
-            binding.title.text = model.title ?: model.fileName
+            binding.title.text = model.title ?: model.fileName.substringBeforeLast(".")
             binding.title.marquee()
             binding.platform.text = model.platform?.name ?: ""
             binding.icon.load(model.iconUrl ?: "") {

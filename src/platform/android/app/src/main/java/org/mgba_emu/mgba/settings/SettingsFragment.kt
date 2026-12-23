@@ -87,7 +87,7 @@ class SettingsFragment : DialogFragment(R.layout.fragment_settings) {
         binding.toolbarSettingsLayout.title = if (args.menuTag == Settings.MenuTag.SECTION_ROOT &&
             args.game != null
         ) {
-            args.game!!.title ?: args.game!!.fileName
+            args.game!!.title ?: args.game!!.fileName.substringBeforeLast(".")
         } else {
             getString(args.menuTag.titleId)
         }
