@@ -3,7 +3,9 @@
   <id>io.mgba.mGBA</id>
   <name>mGBA</name>
   <summary>Nintendo Game Boy Advance Emulator</summary>
-  <developer_name>endrift</developer_name>
+  <developer id="com.endrift">
+    <name>endrift</name>
+  </developer>
   <launchable type="desktop-id">io.mgba.mGBA.desktop</launchable>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MPL-2.0</project_license>
