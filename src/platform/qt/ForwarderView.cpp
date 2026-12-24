@@ -134,10 +134,6 @@ void ForwarderView::validate() {
 	if (!m_ui.system->checkedButton()) {
 		valid = false;
 	}
-	if (m_ui.baseType->currentIndex() < 1) {
-		// TODO: remove this before cutting release
-		valid = false;
-	}
 	if (m_ui.baseType->currentIndex() == 2) {
 		m_ui.baseFilename->setEnabled(true);
 		m_ui.baseLabel->setEnabled(true);
