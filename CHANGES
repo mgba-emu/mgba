@@ -1,4 +1,6 @@
 0.12.0: (Future)
+Other fixes:
+ - Scripting: Fix crash when error is called with a non-string type (fixes #3860)
 Misc:
  - GB Core: Check alternative filenames when autodetecting BIOS path
 
