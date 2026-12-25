@@ -565,6 +565,22 @@ static void _GBCoreChecksum(const struct mCore* core, void* data, enum mCoreChec
 	return;
 }
 
+#if defined(ENABLE_VFS) && defined(ENABLE_DIRECTORIES)
+static struct VFile* checkBiosPathSuffix(const char* suffix) {
+	char path[PATH_MAX];
+	mCoreConfigDirectory(path, PATH_MAX);
+	strncat(path, PATH_SEP, PATH_MAX - strlen(path) - 1);
+	strncat(path, suffix, PATH_MAX - strlen(path) - 1);
+	struct VFile* bios = VFileOpen(path, O_RDONLY);
+	if (bios && GBIsBIOS(bios)) {
+		return bios;
+	} else if (bios) {
+		bios->close(bios);
+	}
+	return NULL;
+}
+#endif
+
 static void _GBCoreReset(struct mCore* core) {
 	struct GBCore* gbcore = (struct GBCore*) core;
 	struct GB* gb = (struct GB*) core->board;
@@ -675,31 +691,46 @@ static void _GBCoreReset(struct mCore* core) {
 		}
 #if defined(ENABLE_VFS) && defined(ENABLE_DIRECTORIES)
 		if (!found) {
-			char path[PATH_MAX];
-			mCoreConfigDirectory(path, PATH_MAX);
 			switch (gb->model) {
-			case GB_MODEL_DMG:
 			case GB_MODEL_MGB: // TODO
-				strncat(path, PATH_SEP "gb_bios.bin", PATH_MAX - strlen(path) - 1);
+				bios = checkBiosPathSuffix("mgb_bios.bin");
+				if (bios) {
+					break;
+				}
+				// Fall through
+			case GB_MODEL_DMG:
+				bios = checkBiosPathSuffix("gb_bios.bin");
+				if (!bios) {
+					bios = checkBiosPathSuffix("dmg_bios.bin");
+				}
 				break;
-			case GB_MODEL_SGB:
 			case GB_MODEL_SGB2: // TODO
-				strncat(path, PATH_SEP "sgb_bios.bin", PATH_MAX - strlen(path) - 1);
+				bios = checkBiosPathSuffix("sgb2_bios.bin");
+				if (!bios) {
+					break;
+				}
+				// Fall through
+			case GB_MODEL_SGB:
+				bios = checkBiosPathSuffix("sgb_bios.bin");
 				break;
-			case GB_MODEL_CGB:
 			case GB_MODEL_AGB:
+				bios = checkBiosPathSuffix("gbc_agb_bios.bin");
+				if (!bios) {
+					break;
+				}
+				// Fall through
+			case GB_MODEL_CGB:
 			case GB_MODEL_SCGB:
-				strncat(path, PATH_SEP "gbc_bios.bin", PATH_MAX - strlen(path) - 1);
+				bios = checkBiosPathSuffix("gbc_bios.bin");
+				if (!bios) {
+					bios = checkBiosPathSuffix("cgb_bios.bin");
+				}
 				break;
 			default:
 				break;
 			};
-			bios = VFileOpen(path, O_RDONLY);
-			if (bios && GBIsBIOS(bios)) {
+			if (bios) {
 				found = true;
-			} else if (bios) {
-				bios->close(bios);
-				bios = NULL;
 			}
 		}
 #endif
