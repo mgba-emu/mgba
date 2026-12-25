@@ -1208,7 +1208,7 @@ bool _luaInvoke(struct mScriptEngineContextLua* luaContext, struct mScriptFrame*
 	lua_rawset(luaContext->lua, LUA_REGISTRYINDEX);
 
 	if (ret == LUA_ERRRUN) {
-		luaContext->lastError = strdup(lua_tostring(luaContext->lua, -1));
+		luaContext->lastError = strdup(_luaTolstring(luaContext->lua, -1, NULL));
 		lua_pop(luaContext->lua, 1);
 
 		_luaError(luaContext);
