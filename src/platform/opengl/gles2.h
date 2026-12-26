@@ -57,6 +57,7 @@ struct mGLES2Uniform {
 struct mGLES2Shader {
 	int width;
 	int height;
+	int frameCountMod;
 	bool integerScaling;
 	bool floatFramebuffer;
 	bool filter;
@@ -72,6 +73,7 @@ struct mGLES2Shader {
 	GLuint texSizeLocation;
 	GLuint positionLocation;
 	GLuint outputSizeLocation;
+	GLuint frameCountLocation;
 
 	struct mGLES2Uniform* uniforms;
 	size_t nUniforms;
@@ -97,12 +99,13 @@ struct mGLES2Context {
 
 	struct mGLES2Shader* shaders;
 	size_t nShaders;
+	uint64_t frameCount;
 };
 
 void mGLES2ContextCreate(struct mGLES2Context*);
 void mGLES2ContextUseFramebuffer(struct mGLES2Context*);
 
-void mGLES2ShaderInit(struct mGLES2Shader*, const char* vs, const char* fs, int width, int height, bool integerScaling, bool floatFramebuffer, struct mGLES2Uniform* uniforms, size_t nUniforms);
+void mGLES2ShaderInit(struct mGLES2Shader*, const char* vs, const char* fs, int width, int height, int frameCountMod, bool integerScaling, bool floatFramebuffer, struct mGLES2Uniform* uniforms, size_t nUniforms);
 void mGLES2ShaderDeinit(struct mGLES2Shader*);
 void mGLES2ShaderAttach(struct mGLES2Context*, struct mGLES2Shader*, size_t nShaders);
 void mGLES2ShaderDetach(struct mGLES2Context*);
