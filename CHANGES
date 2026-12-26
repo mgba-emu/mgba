@@ -3,6 +3,7 @@ Other fixes:
  - Scripting: Fix crash when error is called with a non-string type (fixes #3860)
 Misc:
  - GB Core: Check alternative filenames when autodetecting BIOS path
+ - Qt: Add menu option to copy screenshot directly to clipboard
 
 0.11.0: (2026-12-23)
 Features:

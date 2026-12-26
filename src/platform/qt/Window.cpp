@@ -5,6 +5,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 #include "Window.h"
 
+#include <QClipboard>
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QMenuBar>
@@ -1760,8 +1761,16 @@ void Window::setupMenu(QMenuBar* menubar) {
 #ifdef USE_PNG
 	addGameAction(tr("Take &screenshot"), "screenshot", [this]() {
 		m_controller->screenshot();
-	}, "av", tr("F12"));
+	}, "av", QKeySequence("F12"));
 #endif
+	addGameAction(tr("Copy screenshot"), "copyScreenshot", [this]() {
+		QImage screenshot(m_controller->getPixels());
+		if (screenshot.isNull()) {
+			return;
+		}
+		QClipboard* clipboard = GBAApp::app()->clipboard();
+		clipboard->setImage(screenshot);
+	}, "av", QKeySequence("Shift+F12"));
 
 #ifdef USE_FFMPEG
 	addGameAction(tr("Record A/V..."), "recordOutput", openNamedControllerTView<VideoView>(&m_videoView, true), "av");
