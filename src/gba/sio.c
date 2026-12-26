@@ -191,6 +191,7 @@ void GBASIOWriteSIOCNT(struct GBASIO* sio, uint16_t value) {
 		sio->rcnt = GBASIORegisterRCNTFillSc(sio->rcnt);
 
 		if (GBASIOMultiplayerIsBusy(value) && !GBASIOMultiplayerIsBusy(sio->siocnt)) {
+			sio->siocnt = value;
 			if (!id) {
 				sio->p->memory.io[GBA_REG(SIOMULTI0)] = 0xFFFF;
 				sio->p->memory.io[GBA_REG(SIOMULTI1)] = 0xFFFF;
@@ -211,6 +212,7 @@ void GBASIOWriteSIOCNT(struct GBASIO* sio, uint16_t value) {
 			sio->rcnt = GBASIORegisterRCNTFillSc(sio->rcnt);
 		}
 		if (GBASIONormalIsStart(value) && !GBASIONormalIsStart(sio->siocnt)) {
+			sio->siocnt = value;
 			_startTransfer(sio);
 		}
 		break;
