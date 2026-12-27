@@ -34,9 +34,10 @@ while [ $# -gt 0 ]; do
         rmdep libedit
         rmdep libelf
         rmdep libgl
+        rmdep libjson-c
+        rmdep liblua
         rmdep libpng
         rmdep libzip
-        rmdep libmagickwand
         rmdep libsqlite3
         rmdep libswresample
         rmdep libswscale
@@ -49,10 +50,11 @@ while [ $# -gt 0 ]; do
         rmdep libedit
         rmdep libelf
         rmdep libgl
+        rmdep libjson-c
+        rmdep liblua
         rmdep libpng
         rmdep qt
         rmdep libzip
-        rmdep libmagickwand
         rmdep libsqlite3
         rmdep libswresample
         rmdep libswscale
