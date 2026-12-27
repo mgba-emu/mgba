@@ -230,20 +230,20 @@ void GBAUnlCartDeserialize(struct GBA* gba, const struct GBASerializedState* sta
 		unl->vfame.acceptingModeChange = state->vfame.acceptingModeChange;
 		return;
 	case GBA_UNL_CART_MULTICART:
+		size = state->multicart.currentSize;
+		LOAD_16(offset, 0, &state->multicart.currentOffset);
+		if (offset >= gba->memory.unl.multi.fullSize / MULTI_BLOCK || offset + size > gba->memory.unl.multi.fullSize / MULTI_BLOCK) {
+			mLOG(GBA_STATE, WARN, "Multicart save state has corrupted ROM offset");
+			return;
+		} else {
+			gba->memory.romSize = size * MULTI_BLOCK;
+			gba->memory.rom = unl->multi.rom + offset * 0x20000;
+		}
 		unl->multi.bank = state->multicart.bank;
 		unl->multi.offset = state->multicart.offset;
 		unl->multi.size = state->multicart.size;
 		unl->multi.sramActive = state->multicart.sramActive;
 		unl->multi.unk = state->multicart.unk;
-		size = state->multicart.currentSize * MULTI_BLOCK;
-		LOAD_16(offset, 0, &state->multicart.currentOffset);
-		offset *= 0x20000;
-		if (offset * 4 >= gba->memory.unl.multi.fullSize || offset * 4 + size > gba->memory.unl.multi.fullSize) {
-			mLOG(GBA_STATE, WARN, "Multicart save state has corrupted ROM offset");
-		} else {
-			gba->memory.romSize = size;
-			gba->memory.rom = unl->multi.rom + offset;
-		}
 		LOAD_32(multiFlags, 0, &state->multicart.flags);
 		unl->multi.locked = GBASerializedMulticartFlagsGetLocked(multiFlags);
 		if (GBASerializedMulticartFlagsIsDustSettling(multiFlags)) {
