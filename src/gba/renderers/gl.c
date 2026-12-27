@@ -682,6 +682,9 @@ void GBAVideoGLRendererCreate(struct GBAVideoGLRenderer* renderer) {
 	renderer->d.disableBG[2] = false;
 	renderer->d.disableBG[3] = false;
 	renderer->d.disableOBJ = false;
+	renderer->d.disableWIN[0] = false;
+	renderer->d.disableWIN[1] = false;
+	renderer->d.disableOBJWIN = false;
 
 	renderer->d.highlightBG[0] = false;
 	renderer->d.highlightBG[1] = false;
@@ -1539,13 +1542,13 @@ void _drawScanlines(struct GBAVideoGLRenderer* glRenderer, int y) {
 		glDisable(GL_STENCIL_TEST);
 	}
 
-	if (glRenderer->bg[0].enabledAtY <= y && GBARegisterDISPCNTGetMode(glRenderer->dispcnt) < 2) {
+	if (glRenderer->bg[0].enabledAtY <= y && GBARegisterDISPCNTGetMode(glRenderer->dispcnt) < 2 && !glRenderer->d.disableBG[0]) {
 		GBAVideoGLRendererDrawBackgroundMode0(glRenderer, &glRenderer->bg[0], y);
 	}
-	if (glRenderer->bg[1].enabledAtY <= y && GBARegisterDISPCNTGetMode(glRenderer->dispcnt) < 2) {
+	if (glRenderer->bg[1].enabledAtY <= y && GBARegisterDISPCNTGetMode(glRenderer->dispcnt) < 2 && !glRenderer->d.disableBG[1]) {
 		GBAVideoGLRendererDrawBackgroundMode0(glRenderer, &glRenderer->bg[1], y);
 	}
-	if (glRenderer->bg[2].enabledAtY <= y) {
+	if (glRenderer->bg[2].enabledAtY <= y && !glRenderer->d.disableBG[2]) {
 		switch (GBARegisterDISPCNTGetMode(glRenderer->dispcnt)) {
 		case 0:
 			GBAVideoGLRendererDrawBackgroundMode0(glRenderer, &glRenderer->bg[2], y);
@@ -1565,7 +1568,7 @@ void _drawScanlines(struct GBAVideoGLRenderer* glRenderer, int y) {
 			break;
 		}
 	}
-	if (glRenderer->bg[3].enabledAtY <= y) {
+	if (glRenderer->bg[3].enabledAtY <= y && !glRenderer->d.disableBG[3]) {
 		switch (GBARegisterDISPCNTGetMode(glRenderer->dispcnt)) {
 		case 0:
 			GBAVideoGLRendererDrawBackgroundMode0(glRenderer, &glRenderer->bg[3], y);
@@ -1833,6 +1836,9 @@ void GBAVideoGLRendererDrawSprite(struct GBAVideoGLRenderer* renderer, struct GB
 	}
 	glUniform4i(uniforms[GBA_GL_OBJ_DIMS], width, height, totalWidth, totalHeight);
 	if (GBAObjAttributesAGetMode(sprite->a) == OBJ_MODE_OBJWIN) {
+		if (renderer->d.disableOBJWIN) {
+			return;
+		}
 		// OBJWIN writes do not affect pixel priority
 		glDisable(GL_STENCIL_TEST);
 		glDisable(GL_DEPTH_TEST);
@@ -2127,7 +2133,17 @@ void GBAVideoGLRendererDrawWindow(struct GBAVideoGLRenderer* renderer, int y) {
 	glViewport(0, 0, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale, GBA_VIDEO_VERTICAL_PIXELS * renderer->scale);
 	glScissor(0, renderer->firstY * renderer->scale, GBA_VIDEO_HORIZONTAL_PIXELS * renderer->scale, renderer->scale * (y - renderer->firstY + 1));
 	glDrawBuffers(1, (GLenum[]) { GL_COLOR_ATTACHMENT0 });
-	switch (renderer->dispcnt & 0xE000) {
+	int dispcnt = renderer->dispcnt;
+	if (renderer->d.disableWIN[0]) {
+		dispcnt = GBARegisterDISPCNTClearWin0Enable(dispcnt);
+	}
+	if (renderer->d.disableWIN[1]) {
+		dispcnt = GBARegisterDISPCNTClearWin1Enable(dispcnt);
+	}
+	if (renderer->d.disableOBJWIN) {
+		dispcnt = GBARegisterDISPCNTClearObjwinEnable(dispcnt);
+	}
+	switch (dispcnt & 0xE000) {
 	case 0x0000:
 		// No windows are enabled
 		glClearBufferiv(GL_COLOR, 0, (GLint[]) { ((renderer->dispcnt >> 8) & 0x1F) | 0x20, renderer->bldb, renderer->bldy, 0 });
@@ -2141,7 +2157,7 @@ void GBAVideoGLRendererDrawWindow(struct GBAVideoGLRenderer* renderer, int y) {
 		glBindVertexArray(shader->vao);
 		glUniform2i(uniforms[GBA_GL_VS_LOC], y - renderer->firstY + 1, renderer->firstY);
 		glUniform2i(uniforms[GBA_GL_VS_MAXPOS], GBA_VIDEO_HORIZONTAL_PIXELS, GBA_VIDEO_VERTICAL_PIXELS);
-		glUniform1i(uniforms[GBA_GL_WIN_DISPCNT], renderer->dispcnt >> 8);
+		glUniform1i(uniforms[GBA_GL_WIN_DISPCNT], dispcnt >> 8);
 		glUniform2i(uniforms[GBA_GL_WIN_BLEND], renderer->bldb, renderer->bldy);
 		glUniform3i(uniforms[GBA_GL_WIN_FLAGS], renderer->winN[0].control, renderer->winN[1].control, renderer->winout);
 		glUniform4iv(uniforms[GBA_GL_WIN_WIN0], GBA_VIDEO_VERTICAL_PIXELS, renderer->winNHistory[0]);
