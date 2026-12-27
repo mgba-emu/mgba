@@ -301,7 +301,10 @@ void mCoreConfigPortableIniPath(char* out, size_t outLength) {
 	UNUSED(outLength);
 	out[0] = '\0';
 #else
-	getcwd(out, outLength);
+	if (!getcwd(out, outLength)) {
+		// getcwd can fail, but this function can't, so we have to make up a directory
+		strlcpy(out, ".", outLength);
+	}
 #ifdef __APPLE__
 	CFBundleRef mainBundle = CFBundleGetMainBundle();
 	if (strcmp(out, "/") == 0 && mainBundle) {
