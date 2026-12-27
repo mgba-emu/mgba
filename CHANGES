@@ -4,6 +4,7 @@ Other fixes:
 Misc:
  - GB Core: Check alternative filenames when autodetecting BIOS path
  - Qt: Add menu option to copy screenshot directly to clipboard
+ - Qt: Allow hiding string view and sidebar in memory view (closes mgba.io/i/3961)
 
 0.11.0: (2026-12-23)
 Features:

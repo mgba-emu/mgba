@@ -51,6 +51,8 @@ public slots:
 	void save();
 	void load();
 
+	void setShowString(bool);
+
 signals:
 	void selectionChanged(uint32_t start, uint32_t end);
 
@@ -70,6 +72,7 @@ private:
 	void drawEditingText(QPainter& painter, const QPointF& origin);
 
 	void adjustCursor(int adjust, bool shift);
+	void recalculateMargins();
 
 	class TextCodecFree {
 	public:
@@ -96,6 +99,7 @@ private:
 	uint32_t m_buffer;
 	int m_bufferedNybbles;
 	int m_currentBank;
+	bool m_showString = true;
 };
 
 }

@@ -82,17 +82,7 @@ MemoryModel::MemoryModel(QWidget* parent)
 
 	setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
 	setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
-	int hintWidth;
-	m_margins = QMargins(3, m_cellHeight + 1, 3, 0);
-#if (QT_VERSION >= QT_VERSION_CHECK(5, 11, 0))
-	m_margins += QMargins(metrics.horizontalAdvance("0FFFFFF0 "), 0, metrics.horizontalAdvance(" AAAAAAAAAAAAAAAA"), 0);
-	hintWidth = metrics.horizontalAdvance(" 0FFFFFF0  FFFFFFFF  FFFFFFFF  FFFFFFFF  FFFFFFFF  AAAAAAAAAAAAAAAA");
-#else
-	m_margins += QMargins(metrics.width("0FFFFFF0 "), 0, metrics.width(" AAAAAAAAAAAAAAAA"), 0);
-	hintWidth = metrics.width(" 0FFFFFF0  FFFFFFFF  FFFFFFFF  FFFFFFFF  FFFFFFFF  AAAAAAAAAAAAAAAA");
-#endif
-	m_cellSize = QSizeF((viewport()->size().width() - (m_margins.left() + m_margins.right())) / 16.0, m_cellHeight);
-	setMinimumWidth(hintWidth);
+	recalculateMargins();
 
 	connect(verticalScrollBar(), &QSlider::sliderMoved, [this](int position) {
 		m_top = position;
@@ -187,6 +177,12 @@ void MemoryModel::jumpToAddress(uint32_t address) {
 	verticalScrollBar()->setValue(m_top);
 	m_buffer = 0;
 	m_bufferedNybbles = 0;
+}
+
+void MemoryModel::setShowString(bool showString) {
+	m_showString = showString;
+	recalculateMargins();
+	viewport()->update();
 }
 
 void MemoryModel::copy() {
@@ -353,9 +349,11 @@ void MemoryModel::paintEvent(QPaintEvent*) {
 	static QString arg("%0");
 	static QString arg2("%0:%1");
 	painter.drawStaticText(QPointF((m_margins.left() - m_regionName.size().width() - 1) / 2.0, 0), m_regionName);
-	painter.drawText(
-	    QRect(QPoint(viewport()->size().width() - m_margins.right(), 0), QSize(m_margins.right(), m_margins.top())),
-	    Qt::AlignHCenter, m_codec ? m_tbl : tr("ISO-8859-1"));
+	if (m_showString) {
+		painter.drawText(
+		    QRect(QPoint(viewport()->size().width() - m_margins.right(), 0), QSize(m_margins.right(), m_margins.top())),
+		    Qt::AlignHCenter, m_codec ? m_tbl : tr("ISO-8859-1"));
+	}
 	for (int x = 0; x < 16; ++x) {
 		painter.drawText(QRectF(QPointF(m_cellSize.width() * x + m_margins.left(), 0), m_cellSize), Qt::AlignHCenter,
 		                 QString::number(x, 16).toUpper());
@@ -462,54 +460,58 @@ void MemoryModel::paintEvent(QPaintEvent*) {
 			break;
 		}
 		painter.setPen(palette.color(QPalette::WindowText));
-		for (int x = 0; x < 16; x += m_align) {
-			QByteArray array;
-			uint32_t b;
-			switch (m_align) {
-			case 1:
-				b = m_core->rawRead8(m_core, (y + m_top) * 16 + x + m_base, m_currentBank);
-				array.append((char) b);
-				break;
-			case 2:
-				b = m_core->rawRead16(m_core, (y + m_top) * 16 + x + m_base, m_currentBank);
-				array.append((char) b);
-				array.append((char) (b >> 8));
-				break;
-			case 4:
-				b = m_core->rawRead32(m_core, (y + m_top) * 16 + x + m_base, m_currentBank);
-				array.append((char) b);
-				array.append((char) (b >> 8));
-				array.append((char) (b >> 16));
-				array.append((char) (b >> 24));
-				break;
-			}
-			QString unfilteredText = decodeText(array);
-			QString text;
-			if (unfilteredText.isEmpty()) {
-				text.fill('.', m_align);
-			} else {
-				for (QChar c : unfilteredText) {
-					if (!c.isPrint()) {
-						text.append(QChar('.'));
-					} else {
-						text.append(c);
+		if (m_showString) {
+			for (int x = 0; x < 16; x += m_align) {
+				QByteArray array;
+				uint32_t b;
+				switch (m_align) {
+				case 1:
+					b = m_core->rawRead8(m_core, (y + m_top) * 16 + x + m_base, m_currentBank);
+					array.append((char) b);
+					break;
+				case 2:
+					b = m_core->rawRead16(m_core, (y + m_top) * 16 + x + m_base, m_currentBank);
+					array.append((char) b);
+					array.append((char) (b >> 8));
+					break;
+				case 4:
+					b = m_core->rawRead32(m_core, (y + m_top) * 16 + x + m_base, m_currentBank);
+					array.append((char) b);
+					array.append((char) (b >> 8));
+					array.append((char) (b >> 16));
+					array.append((char) (b >> 24));
+					break;
+				}
+				QString unfilteredText = decodeText(array);
+				QString text;
+				if (unfilteredText.isEmpty()) {
+					text.fill('.', m_align);
+				} else {
+					for (QChar c : unfilteredText) {
+						if (!c.isPrint()) {
+							text.append(QChar('.'));
+						} else {
+							text.append(c);
+						}
 					}
 				}
-			}
-			for (int i = 0; i < text.size() && i < m_align; ++i) {
-				const QChar c = text.at(i);
-				const QPointF location(viewport()->size().width() - (16 - x - i) * m_margins.right() / 17.0 - m_letterWidth * 0.5, yp);
-				if (c.unicode() < 256) {
-					painter.drawStaticText(location, m_staticLatin1[c.cell()]);
-				} else {
-					painter.drawText(location, c);
+				for (int i = 0; i < text.size() && i < m_align; ++i) {
+					const QChar c = text.at(i);
+					const QPointF location(viewport()->size().width() - (16 - x - i) * m_margins.right() / 17.0 - m_letterWidth * 0.5, yp);
+					if (c.unicode() < 256) {
+						painter.drawStaticText(location, m_staticLatin1[c.cell()]);
+					} else {
+						painter.drawText(location, c);
+					}
 				}
 			}
 		}
 	}
 	painter.drawLine(m_margins.left(), 0, m_margins.left(), viewport()->size().height());
-	painter.drawLine(viewport()->size().width() - m_margins.right(), 0, viewport()->size().width() - m_margins.right(),
-	                 viewport()->size().height());
+	if (m_showString) {
+		painter.drawLine(viewport()->size().width() - m_margins.right(), 0, viewport()->size().width() - m_margins.right(),
+		                 viewport()->size().height());
+	}
 	painter.drawLine(0, m_margins.top(), viewport()->size().width(), m_margins.top());
 }
 
@@ -756,6 +758,31 @@ void MemoryModel::adjustCursor(int adjust, bool shift) {
 	}
 	emit selectionChanged(m_selection.first, m_selection.second);
 	viewport()->update();
+}
+
+void MemoryModel::recalculateMargins() {
+	QFontMetrics metrics(m_font);
+	int hintWidth;
+	m_margins = QMargins(3, m_cellHeight + 1, 3, 0);
+#if (QT_VERSION >= QT_VERSION_CHECK(5, 11, 0))
+	if (m_showString) {
+		m_margins += QMargins(metrics.horizontalAdvance("0FFFFFF0 "), 0, metrics.horizontalAdvance(" AAAAAAAAAAAAAAAA"), 0);
+		hintWidth = metrics.horizontalAdvance(" 0FFFFFF0  FFFFFFFF  FFFFFFFF  FFFFFFFF  FFFFFFFF  AAAAAAAAAAAAAAAA");
+	} else {
+		m_margins += QMargins(metrics.horizontalAdvance("0FFFFFF0 "), 0, 0, 0);
+		hintWidth = metrics.horizontalAdvance(" 0FFFFFF0  FFFFFFFF  FFFFFFFF  FFFFFFFF  FFFFFFFF");		
+	}
+#else
+	if (m_showString) {
+		m_margins += QMargins(metrics.width("0FFFFFF0 "), 0, metrics.width(" AAAAAAAAAAAAAAAA"), 0);
+		hintWidth = metrics.width(" 0FFFFFF0  FFFFFFFF  FFFFFFFF  FFFFFFFF  FFFFFFFF  AAAAAAAAAAAAAAAA");
+	} else {
+		m_margins += QMargins(metrics.width("0FFFFFF0 "), 0, 0, 0);
+		hintWidth = metrics.width(" 0FFFFFF0  FFFFFFFF  FFFFFFFF  FFFFFFFF  FFFFFFFF");		
+	}
+#endif
+	m_cellSize = QSizeF((viewport()->size().width() - (m_margins.left() + m_margins.right())) / 16.0, m_cellHeight);
+	setMinimumWidth(hintWidth);
 }
 
 void MemoryModel::TextCodecFree::operator()(TextCodec* codec) {

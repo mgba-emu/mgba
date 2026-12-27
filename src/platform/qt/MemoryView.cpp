@@ -194,6 +194,18 @@ MemoryView::MemoryView(std::shared_ptr<CoreController> controller, QWidget* pare
 		update();
 	});
 
+	connect(m_ui.collapseButton, &QAbstractButton::clicked, this, [this]() {
+		if (m_ui.sidebar->isVisible()) {
+			m_ui.sidebar->hide();
+			m_ui.collapseButton->setIcon(QIcon::fromTheme("go-next"));
+		} else {
+			m_ui.sidebar->show();
+			m_ui.collapseButton->setIcon(QIcon::fromTheme("go-down"));
+		}
+	});
+	connect(m_ui.showString, &QAbstractButton::toggled, m_ui.hexfield, &MemoryModel::setShowString);
+
+
 #ifdef ENABLE_DEBUGGERS
 	connect(m_ui.hexfield, &MemoryModel::selectionChanged, &m_malModel, &MemoryAccessLogModel::updateSelection);
 	connect(m_ui.segments, static_cast<void (QSpinBox::*)(int)>(&QSpinBox::valueChanged),
