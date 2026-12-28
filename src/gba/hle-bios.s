@@ -154,7 +154,6 @@ MusicPlayerStop:
 MusicPlayerContinue:
 MusicPlayerFadeOut:
 MultiBoot:
-HardReset:
 CustomHalt:
 SoundDriverVsyncOff:
 SoundDriverVsyncOn:
@@ -359,6 +358,7 @@ subs pc, lr, #4
 .word 0x03A0E004
 
 SoftReset:
+HardReset:
 msr   spsr, #0
 mov   lr, #0
 ldr   sp, =0x03007F00

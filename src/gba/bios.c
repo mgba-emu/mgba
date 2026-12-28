@@ -589,6 +589,9 @@ void GBASwi16(struct ARMCore* cpu, int immediate) {
 	case GBA_SWI_SOUND_DRIVER_GET_JUMP_LIST:
 		ARMRaiseSWI(cpu);
 		return;
+	case GBA_SWI_HARD_RESET:
+		ARMRaiseSWI(cpu);
+		return;
 	case GBA_SWI_BUG_JUMP_TO_EWRAM:
 		// Simulate the GBA BIOS SWI entry
 		ARMRaiseSWI(cpu);
