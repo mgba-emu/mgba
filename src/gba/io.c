@@ -529,19 +529,16 @@ void GBAIOWrite(struct GBA* gba, uint32_t address, uint16_t value) {
 		break;
 	case GBA_REG_POSTFLG:
 		if (gba->memory.activeRegion == GBA_REGION_BIOS) {
-			if (gba->memory.io[address >> 1]) {
-				if (value & 0x8000) {
-					GBAStop(gba);
-				} else {
-					GBAHalt(gba);
-				}
+			if (value & 0x8000) {
+				GBAStop(gba);
+			} else {
+				GBAHalt(gba);
 			}
-			value &= ~0x8000;
+			gba->memory.io[GBA_REG(POSTFLG)] |= value & 1;
 		} else {
 			mLOG(GBA_IO, GAME_ERROR, "Write to BIOS-only I/O register: %03X", address);
-			return;
 		}
-		break;
+		return;
 	case GBA_REG_EXWAITCNT_HI:
 		// This register sits outside of the normal I/O block, so we need to stash it somewhere unused
 		address = GBA_REG_INTERNAL_EXWAITCNT_HI;
@@ -664,6 +661,24 @@ void GBAIOWrite8(struct GBA* gba, uint32_t address, uint8_t value) {
 		GBAudioWriteNR44(&gba->audio.psg, value);
 		gba->memory.io[GBA_REG(SOUND4CNT_HI)] &= 0x00FF;
 		gba->memory.io[GBA_REG(SOUND4CNT_HI)] |= (value & 0x40) << 8;
+		break;
+	case GBA_REG_POSTFLG:
+		if (gba->memory.activeRegion == GBA_REGION_BIOS) {
+			gba->memory.io[GBA_REG(POSTFLG)] |= value & 1;
+		} else {
+			mLOG(GBA_IO, GAME_ERROR, "Write to BIOS-only I/O register: %03X", address);
+		}
+		break;
+	case GBA_REG_HALTCNT:
+		if (gba->memory.activeRegion == GBA_REGION_BIOS) {
+			if (value & 0x80) {
+				GBAStop(gba);
+			} else {
+				GBAHalt(gba);
+			}
+		} else {
+			mLOG(GBA_IO, GAME_ERROR, "Write to BIOS-only I/O register: %03X", address);
+		}
 		break;
 	default:
 		value16 = value << (8 * (address & 1));
