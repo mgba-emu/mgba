@@ -283,10 +283,10 @@ typedef intptr_t ssize_t;
 #define ATTRIBUTE_UNUSED __attribute__((unused))
 #define ATTRIBUTE_FORMAT(X, Y, Z) __attribute__((format(X, Y, Z)))
 #define ATTRIBUTE_NOINLINE __attribute__((noinline))
-#if defined(__llvm__) || (__GNUC__ < 8)
-#define ATTRIBUTE_NONSTRING
-#else
+#if (__GNUC__ >= 8) || (defined(__clang_major__) && __clang_major__ >= 21)
 #define ATTRIBUTE_NONSTRING __attribute__((nonstring))
+#else
+#define ATTRIBUTE_NONSTRING
 #endif
 #define CONSTRUCTOR(FN) static __attribute__((constructor)) void FN(void)
 #endif
