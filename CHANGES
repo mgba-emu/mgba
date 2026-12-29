@@ -2,7 +2,7 @@
 Emulation fixes:
  - GBA I/O: Fix 8-bit writes to POSTFLG accidentally halting (fixes mgba.io/i/3800)
 Other fixes:
- - Scripting: Fix crash when error is called with a non-string type (fixes #3860)
+ - Scripting: Fix crash when error is called with a non-string type (fixes mgba.io/i/3860)
  - GBA Serialize: Improve multicart state validation
  - GBA Video: Add missing layer disabling in OpenGL renderer
 Misc:
