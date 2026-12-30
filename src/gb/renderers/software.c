@@ -228,12 +228,13 @@ static void GBVideoSoftwareRendererInit(struct GBVideoRenderer* renderer, enum G
 	softwareRenderer->scy = 0;
 	softwareRenderer->scx = 0;
 	softwareRenderer->wy = 0;
+	softwareRenderer->wx = 0;
 	softwareRenderer->currentWy = 0;
 	softwareRenderer->currentWx = 0;
+	softwareRenderer->wyTriggered = false;
+	softwareRenderer->wxTriggered = false;
 	softwareRenderer->lastY = GB_VIDEO_VERTICAL_PIXELS;
 	softwareRenderer->lastX = 0;
-	softwareRenderer->hasWindow = false;
-	softwareRenderer->wx = 0;
 	softwareRenderer->model = model;
 	softwareRenderer->sgbTransfer = 0;
 	softwareRenderer->sgbCommandHeader = 0;
@@ -268,15 +269,15 @@ static void GBVideoSoftwareRendererUpdateWindow(struct GBVideoSoftwareRenderer* 
 	if (renderer->lastY >= GB_VIDEO_VERTICAL_PIXELS || !(after || before)) {
 		return;
 	}
-	if (!renderer->hasWindow && renderer->lastX == GB_VIDEO_HORIZONTAL_PIXELS && renderer->lastY != oldWy) {
+	if (!renderer->wyTriggered && renderer->lastX == GB_VIDEO_HORIZONTAL_PIXELS && renderer->lastY != oldWy) {
 		return;
 	}
 	if (renderer->lastY >= oldWy) {
 		if (!after) {
 			renderer->currentWy -= renderer->lastY;
-			renderer->hasWindow = true;
+			renderer->wyTriggered = true;
 		} else if (!before) {
-			if (!renderer->hasWindow) {
+			if (!renderer->wyTriggered) {
 				renderer->currentWy = renderer->lastY - renderer->wy;
 				if (renderer->lastY >= renderer->wy && renderer->lastX > renderer->wx) {
 					++renderer->currentWy;
@@ -286,7 +287,7 @@ static void GBVideoSoftwareRendererUpdateWindow(struct GBVideoSoftwareRenderer* 
 			}
 		} else if (renderer->wy != oldWy) {
 			renderer->currentWy += oldWy - renderer->wy;
-			renderer->hasWindow = true;
+			renderer->wyTriggered = true;
 		}
 	}
 }
@@ -622,10 +623,17 @@ static void GBVideoSoftwareRendererDrawRange(struct GBVideoRenderer* renderer, i
 	if (GBRegisterLCDCIsBgEnable(softwareRenderer->lcdc) || softwareRenderer->model >= GB_MODEL_CGB) {
 		int wy = softwareRenderer->wy + softwareRenderer->currentWy;
 		int wx = softwareRenderer->wx + softwareRenderer->currentWx - 7;
-		if (GBRegisterLCDCIsWindow(softwareRenderer->lcdc) && wy == y && wx <= endX) {
-			softwareRenderer->hasWindow = true;
+		if (GBRegisterLCDCIsWindow(softwareRenderer->lcdc)) {
+			if (wy == y) {
+				softwareRenderer->wyTriggered = true;
+			}
+			if (!softwareRenderer->wxTriggered && softwareRenderer->wyTriggered && wx < endX) {
+				softwareRenderer->currentWy += y - wy;
+				wy += y - wy;
+				softwareRenderer->wxTriggered = true;
+			}
 		}
-		if (GBRegisterLCDCIsWindow(softwareRenderer->lcdc) && softwareRenderer->hasWindow && wx <= endX && !softwareRenderer->d.disableWIN) {
+		if (GBRegisterLCDCIsWindow(softwareRenderer->lcdc) && softwareRenderer->wxTriggered && wx < endX && !softwareRenderer->d.disableWIN) {
 			if (wx > 0 && !softwareRenderer->d.disableBG) {
 				GBVideoSoftwareRendererDrawBackground(softwareRenderer, maps, startX, wx, softwareRenderer->scx - softwareRenderer->offsetScx, softwareRenderer->scy + y - softwareRenderer->offsetScy, renderer->highlightBG);
 			}
@@ -893,7 +901,8 @@ static void GBVideoSoftwareRendererFinishFrame(struct GBVideoRenderer* renderer)
 	softwareRenderer->lastX = 0;
 	softwareRenderer->currentWy = 0;
 	softwareRenderer->currentWx = 0;
-	softwareRenderer->hasWindow = false;
+	softwareRenderer->wyTriggered = false;
+	softwareRenderer->wxTriggered = false;
 }
 
 static void GBVideoSoftwareRendererEnableSGBBorder(struct GBVideoRenderer* renderer, bool enable) {

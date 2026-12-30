@@ -41,7 +41,8 @@ struct GBVideoSoftwareRenderer {
 	uint8_t currentWx;
 	int lastY;
 	int lastX;
-	bool hasWindow;
+	bool wyTriggered;
+	bool wxTriggered;
 
 	GBRegisterLCDC lcdc;
 	enum GBModel model;
