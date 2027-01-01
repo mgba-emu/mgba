@@ -2,6 +2,7 @@
 Emulation fixes:
  - GB Video: Latch WX and WY separately (fixes mgba.io/i/3915)
  - GBA I/O: Fix 8-bit writes to POSTFLG accidentally halting (fixes mgba.io/i/3800)
+ - GBA Video: Fix sprite blending with backgrounds in modes 3-5 (fixes mgba.io/i/3804)
 Other fixes:
  - Scripting: Fix crash when error is called with a non-string type (fixes mgba.io/i/3860)
  - GBA Serialize: Improve multicart state validation

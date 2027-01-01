@@ -132,7 +132,7 @@ void GBAVideoSoftwareRendererDrawBackgroundMode3(struct GBAVideoSoftwareRenderer
 			if (current & FLAG_OBJWIN) {
 				mergedFlags = objwinFlags;
 			}
-			if (!variant) {
+			if (!variant || (current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) {
 				_compositeBlendObjwin(renderer, pixel, color | mergedFlags, current);
 			} else if (renderer->blendEffect == BLEND_BRIGHTEN) {
 				_compositeBlendObjwin(renderer, pixel, _brighten(color, renderer->bldy) | mergedFlags, current);
@@ -170,10 +170,13 @@ void GBAVideoSoftwareRendererDrawBackgroundMode4(struct GBAVideoSoftwareRenderer
 
 		uint32_t current = *pixel;
 		if (color && IS_WRITABLE(current)) {
+			mColor* currentPalette = (current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND ? renderer->normalPalette : palette;
 			if (!objwinSlowPath) {
-				_compositeBlendNoObjwin(renderer, pixel, palette[color] | flags, current);
+				_compositeBlendNoObjwin(renderer, pixel, currentPalette[color] | flags, current);
 			} else if (background->objwinForceEnable || (!(current & FLAG_OBJWIN)) == background->objwinOnly) {
-				mColor* currentPalette = (current & FLAG_OBJWIN) ? objwinPalette : palette;
+				if (current & FLAG_OBJWIN) {
+					currentPalette = objwinPalette;
+				}
 				unsigned mergedFlags = flags;
 				if (current & FLAG_OBJWIN) {
 					mergedFlags = objwinFlags;
@@ -216,7 +219,7 @@ void GBAVideoSoftwareRendererDrawBackgroundMode5(struct GBAVideoSoftwareRenderer
 			if (current & FLAG_OBJWIN) {
 				mergedFlags = objwinFlags;
 			}
-			if (!variant) {
+			if (!variant || (current & (FLAG_IS_BACKGROUND | FLAG_REBLEND)) == FLAG_REBLEND) {
 				_compositeBlendObjwin(renderer, pixel, color | mergedFlags, current);
 			} else if (renderer->blendEffect == BLEND_BRIGHTEN) {
 				_compositeBlendObjwin(renderer, pixel, _brighten(color, renderer->bldy) | mergedFlags, current);
