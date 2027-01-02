@@ -57,6 +57,8 @@ private:
 	LoadSave m_mode;
 
 	int m_currentFocus;
+	bool m_triggerStateOnRelease = false;
+	bool m_closeOnRelease = false;
 	QPixmap m_currentImage;
 	QPixmap m_background;
 
